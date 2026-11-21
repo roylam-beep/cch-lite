@@ -10,5 +10,5 @@
 
 | # | 一行 | 日期 |
 |---|---|---|
-| 34 | check-plugin-sync：帳號層 installPath 指快取、update 卻說讀資料夾；查清後改比對邏輯與 FIX 提示（README 已標[需確認]） | 2026-11-21 |
+| 34 | 實測：帳號層 bump 後跑 update 照樣更新快取，同版才印「從資料夾讀」；README 生效表、check-plugin-sync 照此改正 | 2026-11-22 |
 | 35 | guard-bash：`rm $X /x` 的 `$X` 來自環境（同條指令沒設）照放行，可能是 -rf；要不要改成問待使用者定 | 2026-11-21 |
