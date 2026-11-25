@@ -52,6 +52,16 @@
   - 放寬（`remoteDisposablePath`）：ssh 那頭的 `rm -rf` 只放快取／暫存目錄**底下**的東西；名單是 DISPOSABLE_NAMES 拿掉 build／dist／out／target／venv／coverage
     （伺服器上常是上線目錄）；絕對路徑與 `~/` 開頭的，命中那層底下要再有東西；帶 `$`（那頭環境的）或 `..` 照問。
   **翻案條件**：放寬後遠端被刪掉不該刪的東西一次 → 收回放寬；這段判斷再被抓到 3 處以上漏攔 → 照上一條換 `unbash`。
+- **2026-11-25**｜**guard-bash 補 5 個「救不回」的洞：本機 `rm -r`（沒帶 f）、`find -delete`／`-exec rm`、整包丟工作區
+  （`git restore .`／`git checkout -- .`／`-f`，鍵 `discard`）、`git stash drop`／`clear`（鍵 `stash-drop`）、shell 從標準輸入讀程式
+  （`curl … | sh`，鍵 `pipe-shell`）**，使用者指派（Kilo 設定稽核時實測漏攔）。
+  - **刻意不加**：`git push`、`npm publish`、部署、`gh pr merge` 這類對外動作——10-20 拿掉 push gate 的理由照舊；
+    這類放在各工具自己的權限設定（Kilo 已在 `~/.config/kilo/kilo.jsonc` 設 ask），不進這支共用 guard。`python -c` 照舊不判。
+  - ssh 那頭照舊：`rm` 仍要 r＋f，`pipe-shell` 不判（`ssh h bash -s` 檔頭列為不涵蓋）。
+  - 驗證：本機 Claude Code＋Cursor transcript 抽出 99,202 條不重複的真實指令，新舊兩版比對：少問 0 條；初版多問 62 條，
+    其中 39 條是誤擋（`command -v dash` 被當成執行 dash、`find -name .DS_Store -delete`、`-empty -delete`、`git stash apply … && drop`），
+    已修並補測試；修完多問 23 條，逐類看過都是本來就該問的（13 條 `rm -r` 刪真實資料夾、4 條 `curl … | bash`、3 條整包丟工作區、3 條 stash）。
+  **翻案條件**：新類別在一個 session 裡誤擋 3 次以上 → 那一類放寬或拿掉。
 - **2026-11-11**｜**`tools/check-plugin-sync.sh` 改成安裝紀錄裡每一筆都比**（原本只比第一筆＝帳號層），BACKLOG #17。0.7.8。
   同一個 plugin 可同時裝在帳號層與多個專案層，專案層那份會蓋過帳號層；只比帳號層時，專案還跑舊版也印 OK。
   任一筆與 repo 不一致就紅，印出哪一層、哪個專案路徑與該跑的那一行（專案層要在該專案目錄裡帶 `--scope project`，2026-11-11 實跑確認）；

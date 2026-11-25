@@ -18,7 +18,9 @@
 //   · `git rebase` — 改寫既有 commit。**放行** `--abort`／`--continue`／`--skip`／`--quit`／`--edit-todo`。
 //   · `git commit --amend` — 改寫上一個 commit。
 //   · `git branch -D`（含 `--delete --force`）— 丟未合併 commit。**放行** `-d`（git 自己會拒絕刪未合併的）。
-//   · `rm` 旗標同時含 r 與 f。**放行**（所有目標都符合才放）：(a) 暫存區——路徑先代入變數、解掉 `..`，
+//   · `rm` 旗標含 r（本機 `rm -r` 沒帶 f 也算；ssh 那頭照舊要 r＋f），以及 `find … -delete`／`-exec rm`
+//     （起點路徑當目標；只刪空目錄 `-empty`、或 `-name` 全是 `.DS_Store`／`__pycache__` 這類垃圾檔名的放行）。
+//     **放行**（所有目標都符合才放）：(a) 暫存區——路徑先代入變數、解掉 `..`，
 //     再看是不是以 SCRATCHPAD_PREFIXES 開頭，或有一層**剛好**叫 `scratchpad`；
 //     (b) repo 內可重生目錄（DISPOSABLE_NAMES 與 `.tmp-*` 層名）。絕對路徑與帶 `..` 的相對路徑不吃 (b)。
 //     路徑裡的變數：**只代同一條指令裡寫死的**（`D=/tmp/claude-1/x; rm -rf "$D"`），不讀環境變數。
@@ -27,6 +29,11 @@
 //     空字串、`$(…)`、`$HOME`、`~` 一律問——不知道刪的是哪裡。子 shell 裡設的值出不來。
 //   · `git commit --no-verify`／`-n`（含併寫 `-nm`）、`git push --no-verify` — 拆掉 pre-commit／pre-push 那道防線。
 //     **放行** `git push -n`（那是 `--dry-run`）。
+//   · 整包丟工作區改動（鍵 `discard`）— `git restore .`／`:/`（沒有只 `--staged`）、`git checkout .`／`-- .`、
+//     `git checkout -f`。**放行**單檔 `git restore -- <檔>` 與 `git restore --staged .`。
+//   · `git stash drop`／`clear`（鍵 `stash-drop`）。**放行**同一條指令裡前面已 `git stash apply`／`pop` 過的 drop。
+//   · shell 從標準輸入讀程式（鍵 `pipe-shell`）— `curl … | sh`、`… | bash -s`、`bash < x.sh`：沒有 `-c`、沒有腳本檔參數
+//     （或參數是 `-`、帶 `-s`）、沒有 heredoc。**放行** `--version`／`--help`、`command -v sh`；ssh 那頭不判。
 //   · `git clean` 帶 force — 未追蹤檔救不回來。**放行** `-n`／`--dry-run`、不帶 force、`-X`（只刪 ignore 的
 //     build 產物）；小寫 `-x` 照擋。
 //   · **遠端寫入**（鍵 `remote-write`）— `rsync` 目的地是 `host:路徑`；`ssh`／`wp --ssh=…`／`wp @別名` 帶
@@ -39,8 +46,8 @@
 //     `~/.cache`、`/tmp` 本身、`/srv/build`、帶 `$` 或 `..` 的照問。
 //   · git 的長旗標接受唯一縮寫（`--amen`＝`--amend`），會擋的那幾個旗標連縮寫一起認。
 //
-// **拆不到的地方（照樣放行）**：script 檔的內容（`bash x.sh`）、別名與 shell 函式、管線餵給 shell 的字串
-// （`echo … | sh`）、`find -exec`／`-delete`、其他語言的一行程式（`python -c`）。
+// **拆不到的地方（照樣放行）**：script 檔的內容（`bash x.sh`）、別名與 shell 函式、
+// 其他語言的一行程式（`python -c`）、`find -exec sh -c 'rm …'` 這種包一層的刪除。
 //
 // **確認框就是授權**：使用者當場按允許＝當輪明確授權，不必再由使用者自己下指令。
 // 各類的正反例在 test/guard-bash.test.mjs。
@@ -50,7 +57,7 @@
 //   只設到它自己的子 shell，本進程讀不到。設了要**重開 session** 才生效。
 // **逐類放行與擴充**（同樣只有使用者設得了、要重開 session）：
 //   · `CC_GUARD_BASH_ALLOW`：逗號分隔的類別鍵，列了的那類不跳確認框。鍵：`force-push`、`no-verify`、`clean`、
-//     `reset`、`rebase`、`amend`、`branch-force`、`rm`、`remote-write`。確認框會印命中的鍵。
+//     `reset`、`discard`、`stash-drop`、`rebase`、`amend`、`branch-force`、`rm`、`pipe-shell`、`remote-write`。確認框會印命中的鍵。
 //   · `CC_GUARD_BASH_DISPOSABLE`：追加可重生目錄名（例 `obj,.build,Pods`），內建清單不因此縮小。
 //
 // **解析失敗一律放行（fail open）**：壞掉時最糟是「攔不到」，而不是「所有 Bash 呼叫都死」。
@@ -520,6 +527,8 @@ function unwrap(words, vars) {
       }
       return [];
     }
+    // `command -v x`／`command -V x` 只是查 x 在哪，不執行 x。
+    if (head === 'command' && (rest[1] === '-v' || rest[1] === '-V')) return [];
     const spec = Object.hasOwn(WRAPPERS, head) ? WRAPPERS[head] : null;
     if (!spec) break;
     k = 1;
@@ -661,11 +670,18 @@ export function disposableTarget(arg, extra = [], vars = null, remote = false) {
 }
 
 /**
- * 這個指令是不是 `rm` 帶 r＋f；是就回它要刪的目標（可能是空陣列），不是回 null。
+ * 這個指令是不是遞迴的 `rm`；是就回它要刪的目標（可能是空陣列），不是回 null。
+ * requireForce＝true（預設，ssh 那頭與 resolveRmTargets 用）：r 與 f 都要有才算；
+ * false（本機）：有 r 就算——`rm -r` 沒帶 f 一樣整個資料夾刪掉，f 只是不問唯讀檔。
  * 旗標放在變數裡（`F=-rf; rm $F x`）：代得出來、每個可能的值都是 `-` 開頭的，就攤開當旗標判；
  * 好幾個可能的值取聯集——只要有一個可能是 `-rf` 就算。代不出來的照舊當路徑。
  */
-function rmTargets(words, vars = null) {
+function rmTargets(words, vars = null, requireForce = true) {
+  return rmParse(words, vars, requireForce)?.targets ?? null;
+}
+
+/** rmTargets 的本體，多回旗標（確認框要寫 `rm -r` 還是 `rm -rf`，旗標可能在變數裡）。 */
+function rmParse(words, vars, requireForce) {
   if (baseName(words[0]) !== 'rm') return null;
   const rest = words.slice(1).flatMap((w) => {
     if (!vars || !w.includes('$')) return [w];
@@ -675,12 +691,13 @@ function rmTargets(words, vars = null) {
   });
   const cut = rest.indexOf('--'); // `--` 之後全是路徑，`-` 開頭的也是
   const flags = cut === -1 ? rest : rest.slice(0, cut);
-  if (!recursiveForce(flags)) return null;
-  return [...flags.filter((t) => !t.startsWith('-')), ...(cut === -1 ? [] : rest.slice(cut + 1))];
+  const { recursive, force } = rmFlags(flags);
+  if (!recursive || (requireForce && !force)) return null;
+  return { force, targets: [...flags.filter((t) => !t.startsWith('-')), ...(cut === -1 ? [] : rest.slice(cut + 1))] };
 }
 
-/** rm 的旗標同時含 r 與 f（含 -rf／-fr／-r -f／--recursive --force）才算不可逆遞迴刪除。 */
-function recursiveForce(tokens) {
+/** rm 的旗標裡有沒有 r（-r／-R／--recursive）與 f（-f／--force），可併寫（-rf／-fr）。 */
+function rmFlags(tokens) {
   let recursive = false;
   let force = false;
   for (const t of tokens) {
@@ -691,7 +708,58 @@ function recursiveForce(tokens) {
       if (t.includes('f')) force = true;
     }
   }
-  return recursive && force;
+  return { recursive, force };
+}
+
+/**
+ * `find … -delete`／`find … -exec rm …`（含 -execdir／-ok／-okdir）：回它的起點路徑（沒寫＝`.`），不是回 null。
+ * 起點＝find 後面、第一個運算式（`-` 開頭、`(`、`!`）之前的字；前置的 -H／-L／-P／-O<n>／-D <x> 先跳過。
+ */
+function findDeleteTargets(words) {
+  if (baseName(words[0]) !== 'find') return null;
+  const rest = words.slice(1);
+  let k = 0;
+  while (k < rest.length && /^-(?:[HLP]|O\d*|D)$/.test(rest[k])) k += rest[k] === '-D' ? 2 : 1;
+  const starts = [];
+  while (k < rest.length && !/^[-(!]/.test(rest[k])) starts.push(rest[k++]);
+  const expr = rest.slice(k);
+  const deletes = expr.includes('-delete')
+    || expr.some((t, i) => ['-exec', '-execdir', '-ok', '-okdir'].includes(t) && baseName(expr[i + 1] ?? '') === 'rm');
+  if (!deletes) return null;
+  // 只刪空目錄／空檔（`-empty`），或只認垃圾檔名（`-name .DS_Store`、`-name __pycache__`）：沒有內容會丟，放行。
+  if (expr.includes('-empty')) return null;
+  const names = expr.flatMap((t, i) => (t === '-name' || t === '-iname' ? [expr[i + 1] ?? ''] : []));
+  if (names.length && names.every((n) => FIND_JUNK_NAMES.has(n) || DISPOSABLE_NAMES.has(n) || TMP_SEGMENT.test(n))) return null;
+  return starts.length ? starts : ['.'];
+}
+
+/** `find -name <這些> -delete` 放行：系統或工具自動生的垃圾檔，刪了沒有內容會丟。 */
+const FIND_JUNK_NAMES = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini', '*.pyc', '*.pyo', '._*']);
+
+/** pathspec 指的是整個工作區（`git restore .`、`git checkout -- :/`）。 */
+const WHOLE_TREE_PATHSPECS = new Set(['.', './', '*', ':/', ':/*', ':/.', ':(top)', ':(top).']);
+
+/** `git restore` 會碰工作區（不是只 `--staged`）且 pathspec 是整個工作區。 */
+function restoresWholeTree(args) {
+  const staged = hasLongFlag(args, '--staged', 4) || hasShortFlag(args, 'S');
+  const worktree = hasLongFlag(args, '--worktree', 3) || hasShortFlag(args, 'W');
+  if (staged && !worktree) return false; // 只 unstage，工作區的改動還在
+  const specs = [];
+  for (let k = 0; k < args.length; k += 1) {
+    const t = args[k];
+    if (t === '--') { specs.push(...args.slice(k + 1)); break; }
+    if (t === '-s' || t === '--source' || t === '--pathspec-from-file') { k += 1; continue; }
+    if (!t.startsWith('-')) specs.push(t);
+  }
+  return specs.some((s) => WHOLE_TREE_PATHSPECS.has(s));
+}
+
+/** `git checkout` 丟整個工作區改動：pathspec 是整個工作區（`.`、`-- .`），或帶 `-f`／`--force` 切換。 */
+function checkoutDiscards(args) {
+  if (args.includes('--force') || hasShortFlag(args, 'f')) return true;
+  const cut = args.indexOf('--');
+  const specs = cut === -1 ? args.filter((t) => !t.startsWith('-')) : args.slice(cut + 1);
+  return specs.some((s) => WHOLE_TREE_PATHSPECS.has(s));
 }
 
 /**
@@ -808,21 +876,67 @@ function classifyWords(words, inputs, opts, state) {
     if (hit) return hit;
   }
 
-  // 8. rm -rf（暫存區與可重生目錄放行；ssh 那頭改用 remoteDisposablePath 那套）
-  const targets = rmTargets(words, state.vars);
+  // 7b. 整包丟掉未提交改動：`git restore .`／`git checkout .`／`git checkout -- .`／`git checkout -f`。
+  // 效果跟 `git reset --hard` 一樣（工作區改動沒進過 git，救不回來）。**放行**單檔（`git restore -- <檔>`）
+  // 與只 unstage 的 `git restore --staged .`。
+  if ((sub === 'restore' && restoresWholeTree(args)) || (sub === 'checkout' && checkoutDiscards(args))) {
+    const hit = block('discard', {
+      rule: `git ${sub}（整個工作區）`,
+      why: '會丟掉所有未提交的工作區改動，它們從沒進過 git，救不回來；工作區可能有別線 session 正在寫的檔（本 repo 是共用 worktree）。',
+      hint: `先看有什麼會被丟：\`git status --short\`。只想丟單檔用 \`git restore -- <檔>\`（本 hook 放行）；想先留一份用 \`git stash\`。真要整包丟，${AUTHORIZE}。`,
+    });
+    if (hit) return hit;
+  }
+
+  // 7c. 刪 stash：`git stash drop`／`git stash clear`。stash 裡是還沒 commit 的改動，刪了沒有正常管道找回。
+  // **放行**同一條指令裡前面已經 `git stash apply` 過的 drop——那等於 `git stash pop`，內容已經套回工作區。
+  if (sub === 'stash' && (args[0] === 'apply' || args[0] === 'pop') && state.seen) state.seen.stashApplied = true;
+  if (sub === 'stash' && (args[0] === 'clear' || (args[0] === 'drop' && !state.seen?.stashApplied))) {
+    const hit = block('stash-drop', {
+      rule: `git stash ${args[0]}`,
+      why: 'stash 裡是沒 commit 的改動，刪掉之後只剩 `git fsck` 撈懸空物件這條路，實務上等於救不回來。',
+      hint: `先看裡面是什麼：\`git stash list\`、\`git stash show -p\`。要用就 \`git stash pop\`（衝突時 stash 會保留）。真要刪，${AUTHORIZE}。`,
+    });
+    if (hit) return hit;
+  }
+
+  // 8. 遞迴刪除：rm -rf（本機 `rm -r` 沒帶 f 也算）與 `find … -delete`／`-exec rm`。
+  // 暫存區與可重生目錄放行；ssh 那頭改用 remoteDisposablePath 那套，而且照舊只認 r＋f。
+  const rm = rmParse(words, state.vars, opts.remote === true);
+  const targets = rm?.targets ?? findDeleteTargets(words);
+  const deleteRule = rm ? (rm.force ? 'rm -rf' : 'rm -r') : 'find -delete';
   if (targets) {
     const extra = opts.disposable ?? [];
     const blocked = targets.filter((t) => !disposableTarget(t, extra, state.vars, opts.remote === true));
     if (blocked.length > 0 || targets.length === 0) {
       const unknown = blocked.some((t) => (expansions(t, state.vars, true) ?? ['$']).some((path) => /[$`]/.test(path)));
       const hit = opts.remote === true ? block('rm', {
-        rule: 'rm -rf（ssh 那頭）',
+        rule: `${deleteRule}（ssh 那頭）`,
         why: `遠端不可逆遞迴刪除，目標不是快取或暫存目錄底下的東西（${blocked.join(' ') || '未指定路徑'}）。${unknown ? '路徑裡有代不出來的變數，判不出刪的是哪裡。' : ''}`,
         hint: `遠端只放行快取／暫存目錄**底下**的東西：路徑裡有一層是 ${[...REMOTE_DISPOSABLE_NAMES].slice(0, 3).join('、')} 這類或 tmp 類層名，而且絕對路徑與 \`~/\` 開頭的那一層底下還要再有東西（\`~/.cache/foo\` 放，\`~/.cache\` 本身照問）。其餘先問使用者。`,
       }) : block('rm', {
-        rule: 'rm -rf',
+        rule: deleteRule,
         why: `不可逆遞迴刪除，目標既不在 scratchpad 也不是可重生目錄（${blocked.join(' ') || '未指定路徑'}）。${unknown ? '路徑裡有代不出來的變數，判不出刪的是哪裡。' : ''}`,
         hint: `暫存檔放 scratchpad（路徑以 ${SCRATCHPAD_PREFIXES.join(' 或 ')} 開頭，或有一層叫 ${SCRATCHPAD_DIRNAME}）或取名 \`.tmp-*\`，本 hook 放行；\`node_modules\`／\`dist\` 這類可重生目錄也放行。版控檔用 \`git rm\`。其餘先問使用者。`,
+      });
+      if (hit) return hit;
+    }
+  }
+
+  // 8b. shell 從標準輸入讀程式：`curl … | sh`、`cat x | bash -s`、`bash < x.sh`。內容這裡看不到，
+  // 而 `curl | sh` 就是下載網路上的程式直接跑。沒有 `-c`、沒有腳本檔參數（或參數是 `-`、帶 `-s`）、
+  // 也沒有 heredoc（heredoc 內文下面第 9 類會拆開判）才算。**ssh 那頭不判**（`ssh h bash -s` 檔頭列為不涵蓋）。
+  if (SHELLS.has(head) && opts.remote !== true && !inputs.length) {
+    const rest = words.slice(1);
+    const hasScriptFlag = rest.some((t) => /^-[A-Za-z]*c[A-Za-z]*$/.test(t));
+    const firstArg = rest.find((t) => !t.startsWith('-'));
+    const stdinFlag = rest.some((t) => /^-[A-Za-z]*s[A-Za-z]*$/.test(t)) || rest.includes('-');
+    const infoOnly = rest.some((t) => t === '--version' || t === '--help');
+    if (!hasScriptFlag && !infoOnly && (firstArg === undefined || stdinFlag)) {
+      const hit = block('pipe-shell', {
+        rule: `${head} 從標準輸入讀程式`,
+        why: '`curl … | sh` 這類寫法是把下載或拼出來的內容直接當程式跑，跑之前誰都看不到內容。',
+        hint: `先存成檔看過再跑：\`curl -fsSL <網址> -o /tmp/install.sh && less /tmp/install.sh\`，確認後 \`${head} /tmp/install.sh\`（本 hook 放行）。真要直接跑，${AUTHORIZE}。`,
       });
       if (hit) return hit;
     }
@@ -898,7 +1012,8 @@ function walkCommands(command, visit) {
 /** 拆複合指令逐段判——`cd x && <遞迴刪除>` 這種靠只看首個 token 是抓不到的。 */
 export function classifyCommand(command, opts = {}, depth = 0) {
   if (typeof command !== 'string') return null;
-  return walkCommands(command, (words, inputs, vars) => classifyWords(words, inputs, opts, { vars, depth }));
+  const seen = { stashApplied: false }; // 同一條指令裡前面出現過的事（`git stash apply … && git stash drop`）
+  return walkCommands(command, (words, inputs, vars) => classifyWords(words, inputs, opts, { vars, depth, seen }));
 }
 
 /**
