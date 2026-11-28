@@ -16,7 +16,7 @@ allowed-tools: Bash, Read, Glob, Grep
 
 ## 怎麼派
 
-被叫到的 session 不自己驗：用 Agent 工具派子 agent 照本檔跑，
+被叫到的 session 不自己驗：用 Agent 工具派子 agent 照本檔跑，`subagent_type: "cch-lite:reviewer"`（工具只有讀檔與 Bash，改不到檔；叫不起來才退回 `general-purpose`），
 `model` 照使用者點名（`"opus"`、`"fable"` 等；說要嚴格沒點名用 `"opus"`），沒點名用 `"sonnet"`；`run_in_background: true`，派完照常回報、不等它。
 prompt 只給四樣：本檔路徑（先跑 `ls "${CLAUDE_PLUGIN_ROOT}/commands/cc-gate.md"` 拿絕對路徑）、
 **使用者這次要求的原話（逐字貼，不改寫）**、計畫檔路徑（有才給）、動過的檔案清單。

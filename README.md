@@ -14,6 +14,7 @@ Claude Code 專用的**輕量**開發治理層（harness）：skill 家族、hoo
 .claude-plugin/plugin.json      plugin 宣告（version 是快取的 key，見「改了要 bump」）
 .claude-plugin/marketplace.json marketplace 宣告（GitHub 或本機目錄都從這裡裝）
 commands/cc-*.md                skill 家族（**唯一一份**，帳號層已清空）
+agents/reviewer.md              唯讀審查子 agent（`cch-lite:reviewer`），/cc-gate 派它
 hooks/hooks.json                plugin 掛哪些 hook 以這檔為準
 hooks/guard-bash.mjs            PreToolUse(Bash) 不可逆指令與遠端寫入跳確認框，使用者按允許才跑（fail open）
 templates/                      /cch-lite:cc-setup 安裝進 repo 的骨架（複製，不 symlink）

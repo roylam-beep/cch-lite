@@ -514,6 +514,17 @@
   結尾那一問與帳號 `CLAUDE.md` 冰山憲法第 6 條「結尾不接反問」衝突；使用者定案刪掉第 6 條，由另一個審憲法的 session 處理，本 repo 不碰帳號層。
   （刪除被 10-20 回溯推翻，10-26 改成縮小版：`wrap_up` 問題＋按鈕不在禁止之列，見〈帳號層規則〉。）
 
+## 子 agent
+
+- **2026-11-28**｜**新增 `agents/reviewer.md`（`cch-lite:reviewer`，`tools: Read, Bash`、`model: sonnet`）；`/cc-gate` 改派它**。
+  防什麼：驗收員用 `general-purpose` 時拿得到 Write／Edit，可能自己動手改掉它要驗的東西；派工忘了寫 `model` 就用主對話的模型。
+  實測（headless，0.7.18 帳號層）：子 agent 自報工具只有 `Read`、`Bash`、`advisor`，叫它寫檔回 `NO_WRITE_TOOL`、檔案沒產生；
+  主對話用 haiku、派工不帶 `model` 時子 agent 跑 `claude-sonnet-5-5`；`Grep`、`Glob` 寫進 `tools` 也不會出現（本版沒有這兩支獨立工具），所以不列。
+  派工帶 `model`（使用者點名 fable／opus）會蓋過 frontmatter，這條照 Agent 工具說明，**沒實測**。
+  `/cc-root` 的提案與挑毛病子 agent 不改：已用 `Plan`（沒有寫檔工具），而且要跟主對話同一個強模型，固定成 sonnet 反而變差。
+  依據：2026-10-29～11-28 派子 agent 451 次，`general-purpose` 261 次、沒指定模型 239 次；審查／驗收類分布在 68 個 session。
+  **翻案條件**：30 天內 `/cc-gate` 回報有 2 次因為少了某個工具驗不了（例如要查網頁）→ 在 `tools` 補那一支；`cch-lite:reviewer` 叫不起來 1 次 → 查載入，修不好就退回 `general-purpose`。
+
 ## P3 A/B 作廢
 
 - **2026-09-23**｜P3 三支扛量 skill（cc-handover／cc-close／cc-gate）的 A/B 觀察期**作廢**，使用者決定。
