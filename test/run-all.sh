@@ -35,4 +35,7 @@ sh test/marketplace-repo.test.sh >/dev/null
 echo "── guard-bash ──"
 out=$(node test/guard-bash.test.mjs 2>&1) || { echo "$out"; exit 1; }
 echo "$out" | grep -E "(tests|pass|fail) [0-9]"
+echo "── guard-bash（Antigravity 版的輸出契約）──"
+out=$(node test/guard-bash-antigravity.test.mjs 2>&1) || { echo "$out"; exit 1; }
+echo "$out" | grep -E "(tests|pass|fail) [0-9]"
 echo "ALL GREEN"

@@ -23,8 +23,26 @@ tools/install-hooks.sh          把 templates/hooks/ 裝進當前 repo 的 .git/
 tools/check-plugin-loads.sh     plugin 真的載入了嗎（validate 驗不出載入期錯誤）
 tools/check-plugin-sync.sh      跑著的 hook 是不是當前版本
 test/run-all.sh                 本 repo 的整包閘
+antigravity/                    Antigravity 版外掛的整包複本（見下方「Antigravity 版」），Claude Code 不讀它
 docs/decisions.md
 ```
+
+## Antigravity 版
+
+`antigravity/` 是裝在 `~/.gemini/config/plugins/cch-lite/` 那份外掛的版控真身（`0.7.18-agy.1`，2026-11-28 原樣匯入）。
+**以 repo 這份為準**：要改就改這裡，再同步過去；直接改安裝的那份，下次同步會被蓋掉。
+
+```bash
+diff -r antigravity ~/.gemini/config/plugins/cch-lite          # 兩邊一不一樣
+rsync -a --delete antigravity/ ~/.gemini/config/plugins/cch-lite/   # repo → 安裝處
+```
+
+改完在 Antigravity 開新對話才算數。新機器除了複製資料夾還要不要另外啟用外掛：[需確認]。
+
+### 防什麼
+
+Antigravity 版只存在某一台機器的設定資料夾裡、沒有版控：改壞了退不回去，重新產生時修過的地方會整包消失。
+`test/guard-bash-antigravity.test.mjs` 另外守一條：hook 每次都要印出帶 `decision` 的答案（由來見 `docs/decisions.md`）。
 
 ## 安裝（別的機器、別人）
 

@@ -545,6 +545,18 @@
   （`retired-commands/` 2026-10-17 已刪，兩張表在 commit `83b88fe` 之前的版本裡）。
   `test/test_skills.py` 守：command 本文一律不得有日期（2026-09-24 起，原本死法段的例外隨使用量死法一起拆掉）。
 
+## Antigravity 版
+
+- **2026-11-28**｜Antigravity 版外掛整包收進 `antigravity/`（原樣匯入，不重構），repo 這份是真身，安裝處是複本。
+  防什麼：它原本只在 `~/.gemini/config/plugins/cch-lite/`，沒有版控，重新產生就把修正蓋掉。
+- **2026-11-28**｜Antigravity 的 PreToolUse hook **放行必須印 `{"decision":"allow"}`，不能印 `{}`、也不能不印**。
+  實測：印 `{}` 時 8 次 `run_command` 全被擋（`ls`、`find`、`curl`、`rm` 單檔都算），錯誤是
+  `tool call denied by pre-tool hook: `、理由空白；改印 `allow` 後新對話 3 次全部執行。
+  這跟 Claude Code 相反——那邊 hook 不印東西＝沒意見、照平常權限走，所以同一支邏輯在 Claude Code 沒事。
+  代價：`allow` 是直接放行，不再交回 Antigravity 自己的權限規則（文件只列 allow／deny／ask／force_ask，沒有「不表態」）。
+- **2026-11-28**｜**未驗**：`{"decision":"force_ask"}` 在 Antigravity 裡是否真的跳確認框。安裝後出現過的指令全是該放行的，
+  沒有一次走到這條路；`test/guard-bash-antigravity.test.mjs` 只證明 hook 印對了，不證明 Antigravity 照做。
+
 ## 未達標，明列
 
 - **2026-09-03**｜P3 計畫的「allowed-tools 收成逐條白名單」**改成只做半套**。
