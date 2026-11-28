@@ -369,6 +369,16 @@
 
 ## skill 家族成員
 
+- **2026-11-28**｜**六支唯讀 skill（`cc-trim`／`cc-grill`／`cc-root`／`cc-show`／`cc-explain`／`cc-skillcheck`）拿掉 `disallowed-tools: Write, Edit, NotebookEdit`，唯讀只靠本文**，使用者定案。0.7.24。
+  實例：`/cc-grill` 訪談 14:03–15:18 在系統裡是同一輪（回答選項題不算新訊息），結束要把 19 條定案清單存進 memory，
+  回 `Permission to use Write has been denied.`；那段對話是 `bypassPermissions`，使用者怎麼允許都沒用。同一天 `/cc-root` 之後寫 scratchpad 也被擋。
+  逐字稿欄位：`permissionDecision.ruleSource: "command"`——禁令來自 command 檔頭，優先於所有放行設定，沒有可按的允許。
+  量：11-06～11-28 叫過這六支之後，同一輪 Write／Edit 被擋 15 筆（含分叉對話的重複），下一輪 52 筆全放行、0 筆被擋
+  （補上 10-18 `cc-next` 條「下一輪是否還擋沒實測」）；另有 1 段對話（11-08）同一輪卻寫成功，原因未查。
+  取代 09-03〈未達標〉條的「唯讀那三支改用 `disallowed-tools` 才真的擋」：它擋得住，但範圍是整輪不是那支 skill。
+  `test/test_skills.py` 的 `READONLY` 集合刪除，改成反向守：任何一支的 `disallowed-tools` 含 Write／Edit 就紅。
+  專案層還釘在 0.7.17 的 repo 要 push 後各自 `claude plugin update` 才吃得到。
+  **翻案條件**：這六支有 2 次在使用者沒叫它改的情況下自己動手改檔或 commit → 改用 PreToolUse hook 按路徑擋，不走回 frontmatter。
 - **2026-11-21**｜**新增 `/cc-batch`：一串雜事 → 逐條核對 → 按根因分組 → 檔案不交集切批 → 併發背景子 agent → `/code-review` → 每批一個 commit**，使用者定案。0.7.14。
   依據：11-21 清 BACKLOG 10 條是臨場拼的（拿 `/cc-root`〈審查〉硬套分組、手寫 3 段 Agent prompt、使用者明說才跑 `/code-review`）。
   `/cc-root` 追根（3 個提案＋1 個反方）四個候選：①只用平台原生（plan mode＋Agent＋`/code-review`）——死：3.AGENT 有 commit 的 98 份逐字稿只有 1 份跑過 `/code-review`，審查不會自己發生；

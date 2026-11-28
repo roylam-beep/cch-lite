@@ -2,7 +2,6 @@
 description: 把當前主題畫成對話內的互動圖（inline widget：SVG／HTML／Mermaid）取代散文；`tree` ＝改給文字樹，`artifact` ＝要保存或分享的版本。使用者說「畫出來」「圖解」時用；回覆要講流程有分支、三個以上東西互相連、改前改後對照、時間順序交錯時，也主動用這支，不必等使用者開口。EN: draw it, diagram, visualize instead of prose; use proactively for branching flows, 3+ connected things, before/after, interleaved timelines
 argument-hint: "<要畫的東西>（可加 tree＝文字樹、artifact＝要保存或分享的版本）"
 allowed-tools: mcp__visualize__read_me, mcp__visualize__show_widget, Artifact, Read, Glob, Grep, Bash(git diff:*), Bash(git log:*), Bash(ls:*), Bash(find:*), Bash(grep:*)
-disallowed-tools: Write, Edit, NotebookEdit
 ---
 
 把 $ARGUMENTS 畫出來。**視覺是取代散文，不是額外附加**——畫了圖就把那段文字刪掉。

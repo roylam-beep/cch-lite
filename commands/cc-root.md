@@ -2,7 +2,6 @@
 description: 追一個 bug／症狀／修法提案的根因，逼出不同層次的修法：寫不變量、找同根症狀、問到設計決定、L0–L3 分級，另派 1 個沒看過對話的追根 agent 對照因果鏈，紅隊先驗因果鏈、再依題目派 0–3 個提案 agent，最後紅隊審修法；子 agent 只拿證據、不拿使用者偏好的做法，中途不問使用者。對象是一份計畫或規則檔（audit／review／審／檢討）時改走審查：讀本文、查實際用法、逐處給改法，不派子 agent。審一支 skill 用 /cc-skillcheck。唯讀，不實作。EN: root cause, why does this keep breaking, review a plan or rule file
 argument-hint: "[要追根的 bug、症狀或修法提案，或要審的計畫／規則檔；可給檔案路徑。留空＝本次對話最近一個尚未拍板的修法]"
 allowed-tools: Read, Glob, Grep, Agent, Bash(git log:*), Bash(git show:*), Bash(git diff:*), Bash(git check-ignore:*), Bash(ls:*), Bash(grep:*)
-disallowed-tools: Write, Edit, NotebookEdit
 ---
 
 追根 $ARGUMENTS。沒指定就追本次對話中最近一個尚未拍板的修法。

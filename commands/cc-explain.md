@@ -2,7 +2,6 @@
 description: 把剛才的輸出（或指定的文字／檔案）用白話重講一遍。使用者說「白話」「看不懂」「不懂」「不明白」「什麼意思」「重講」「講簡單一點」「用人話講」「??」「wait what」，或指著你剛寫的某個詞、某一句問「這是什麼」「<--是什麼」時用；要把技術計畫／報告／錯誤訊息翻成非工程師看得懂的版本時也用。唯讀，不改檔。EN: explain in plain words, ELI5, rephrase, what does this mean
 argument-hint: "[留空＝重講上一輪輸出｜檔案路徑＝重講該檔｜一段文字＝重講那段]"
 allowed-tools: Read, Glob, Grep, mcp__visualize__read_me, mcp__visualize__show_widget
-disallowed-tools: Write, Edit, NotebookEdit
 ---
 
 重講 $ARGUMENTS。留空就重講上一輪你自己的輸出；給檔案路徑就讀那個檔；給文字就重講那段。

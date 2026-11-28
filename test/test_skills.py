@@ -21,9 +21,8 @@ RETIRED_DIR = os.environ.get("CC_RETIRED_COMMANDS") or os.path.join(_CFG, "retir
 # 反向也守：列了卻已經不再發生 → 直接紅（陳舊的豁免比沒有豁免更危險）。
 KNOWN_GAPS = {}
 
-# 宣告唯讀的 skill 必須真的擋掉寫入工具。allowed-tools 實測不收斂工具（見 docs/decisions.md），
-# 所以唯讀要靠 disallowed-tools。
-READONLY = {"cc-trim", "cc-grill", "cc-root", "cc-show", "cc-explain", "cc-skillcheck"}
+# frontmatter 不准擋寫入工具：disallowed-tools 鎖的是叫它的那一整輪，不是這支 skill 的範圍
+# （做完也不解、bypassPermissions 也蓋不過）。唯讀改靠本文約束，見 docs/decisions.md 2026-11-28。
 WRITE_TOOLS = ("Write", "Edit")
 
 
@@ -119,25 +118,24 @@ def check_cross_refs(name, text, fails, known):
 
 
 def check_side_effect_grade(name, fm, fails):
-    """坑：有副作用的 workflow 被 agent 自派（實測 cc-handover 被自派 22 次，產出孤兒交接單）。
+    """坑一：`disallowed-tools: Write, Edit` 鎖住的是整輪。實例 2026-11-28：`/cc-grill` 訪談 75 分鐘
+    都算同一輪（回答選項題不算新訊息），結束時要把定案清單存檔，回 `Permission to use Write has been
+    denied.`，使用者按允許、開 bypassPermissions 都沒用。所以任何一支都不准用它擋寫入工具。
+    坑二：有副作用的 workflow 被 agent 自派（實測 cc-handover 被自派 22 次，產出孤兒交接單）。
     2026-09-03～09-16 用 disable-model-invocation: true 硬擋；2026-09-16 使用者裁決解除
     （硬擋連「使用者在對話裡說收輪」都擋，每次要改打全名斜線指令，太卡）。自派的防線改由
     被安裝 repo 的 AGENTS.md「使用者叫才跑」承擔（見 docs/decisions.md 2026-09-16）。
-    本函式現在只守唯讀那批：要 disallowed-tools 真的移除寫入工具。寫入型 skill 若又出現
-    自派孤兒檔（≥2 次），把下面註解掉的斷言加回來。"""
+    寫入型 skill 若又出現自派孤兒檔（≥2 次），把下面註解掉的斷言加回來。"""
     if fm is None:
         return
-    stem = name[:-3]
     tools = fm.get("allowed-tools", "")
     denied = fm.get("disallowed-tools", "")
+    locked = [t for t in WRITE_TOOLS if re.search(rf"(^|[,\s]){t}([,\s]|$)", denied)]
+    if locked:
+        add(fails, name, "sideeffect", f"disallowed-tools 擋了 {'/'.join(locked)}"
+            "（會鎖住叫它的那一整輪，做完也寫不了檔；唯讀寫在本文）")
     can_write = tools.strip() == "Bash" or any(
         re.search(rf"(^|[,\s]){t}([,\s]|$)", tools) for t in WRITE_TOOLS)
-    if stem in READONLY:
-        missing = [t for t in WRITE_TOOLS if not re.search(rf"(^|[,\s]){t}([,\s]|$)", denied)]
-        if missing:
-            add(fails, name, "sideeffect", f"宣告唯讀卻沒有 disallowed-tools: {'/'.join(missing)}"
-                "（allowed-tools 實測不收斂工具，唯讀擋不住）")
-        return
     # 2026-09-16 解除（見 docstring）。要恢復硬擋就把這三行放回來：
     # if can_write and fm.get("disable-model-invocation") != "true":
     #     add(fails, name, "sideeffect", "會寫檔卻沒有 disable-model-invocation: true"

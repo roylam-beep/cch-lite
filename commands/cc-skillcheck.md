@@ -2,7 +2,6 @@
 description: 審一支 skill 專用（audit／review／審／分析某支 skill 都走這支）：SkillEvaluator 的 9 項評分標準由 Claude 自己打分（不用 API）＋個資掃描＋查它跟哪支已裝 skill 搶觸發＋查它過去實際怎麼被叫、跟說明對不對得上。唯讀，只回報不改。EN: audit one skill, score a skill, does this skill trigger right, how is it actually used
 argument-hint: "<skill 名稱或路徑，例：content-audit、my-plugin:my-skill、./skills/foo>"
 allowed-tools: Read, Glob, Grep, Bash(find:*), Bash(ls:*), Bash(grep:*)
-disallowed-tools: Write, Edit, NotebookEdit
 ---
 
 體檢 $ARGUMENTS 指定的**那一支** skill。沒給就回一句「要審哪支？給名稱或路徑」然後停，不自己挑、不整批掃。
