@@ -553,7 +553,10 @@
   實測：印 `{}` 時 8 次 `run_command` 全被擋（`ls`、`find`、`curl`、`rm` 單檔都算），錯誤是
   `tool call denied by pre-tool hook: `、理由空白；改印 `allow` 後新對話 3 次全部執行。
   這跟 Claude Code 相反——那邊 hook 不印東西＝沒意見、照平常權限走，所以同一支邏輯在 Claude Code 沒事。
-  代價：`allow` 是直接放行，不再交回 Antigravity 自己的權限規則（文件只列 allow／deny／ask／force_ask，沒有「不表態」）。
+  `allow` 不是「跳過 Antigravity 自己的詢問」：官方文件寫它交回下一個 hook 與預設權限規則
+  （https://antigravity.google/docs/hooks.md ："delegating to the next hook or default policy"，2026-11-28 查），
+  跳過詢問是另一個值 `auto_approve`（程式檔裡也有 `auto_approve`、`hook_auto_approve` 字樣）。
+  app 內建的說明檔只列 allow／deny／ask／force_ask，沒寫這一點。這一條是照文件寫的，**行為未實測**。
 - **2026-11-28**｜**未驗**：`{"decision":"force_ask"}` 在 Antigravity 裡是否真的跳確認框。安裝後出現過的指令全是該放行的，
   沒有一次走到這條路；`test/guard-bash-antigravity.test.mjs` 只證明 hook 印對了，不證明 Antigravity 照做。
 

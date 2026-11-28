@@ -12,7 +12,9 @@
 // 所以 `echo git push --force`、commit 訊息裡提到 `--amend` 不會命中（那些字不在指令位置）。
 // 命中＝stdout 印 `{"decision":"force_ask","reason":"..."}`、exit 0：強制跳確認框（忽略快取允許），理由＋替代做法寫在框裡，**使用者按允許才執行**、
 // 按拒絕就不跑；放行印 `{"decision":"allow"}`——**不能印 `{}`**：`decision` 是必填，缺了 Antigravity 當成拒絕。
-// `allow` 是直接放行，不再交回 Antigravity 自己的權限規則（文件列的值只有 allow／deny／ask／force_ask，沒有「不表態」）。
+// `allow`＝放行，並交回下一個 hook 與 Antigravity 預設權限規則，不會蓋過使用者設的規則
+// （官方 https://antigravity.google/docs/hooks.md ："delegating to the next hook or default policy"）。
+// 要跳過 Antigravity 自己的詢問是另一個值 `auto_approve`，本檔不用。
 //   · `git push --force`／`-f`／`--force-with-lease`／`--mirror`／refspec 前面帶 `+`（`+main`）— 改寫遠端歷史。
 //     **無例外**。刪遠端分支（`--delete`／`:branch`）不擋：已合併的分支刪了什麼都沒丟。
 //   · `git reset` 帶 mode 旗標（`--hard`／`--soft`／`--mixed`／`--keep`／`--merge`）— 丟改動或抹 commit
