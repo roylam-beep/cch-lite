@@ -10,7 +10,7 @@
     根因（`/cc-root`）：情境不綁測試、合併只驗格式，`SPEC.md` 會說謊且沒人發現（舊 repo 12 個情境 0 個被測試引用）。
     工單格式跟著派工搬去獨立的 `roylam-beep/rr-dispatcher`，兩個 plugin 互不相關、不互相引用。
   - **規劃用 Claude Code 內建 plan mode 的計畫檔**，不另訂格式、不強制「做完的樣子」節。
-  - **驗收（`/cc-gate`）照計畫檔驗**：驗收員自己從計畫抽 3–7 條完成條件再逐條實跑；預設背景子 agent、`sonnet`、不擋使用者，只回報不改檔。
+  - **驗收（`/cc-gate`）照計畫檔驗**：驗收員自己從計畫抽 3–7 條完成條件再逐條實跑；預設背景子 agent、`sonnet`、不擋使用者，只回報不改檔。〔2026-11-28 起預設改 `opus`，見〈子 agent〉。〕
     〔2026-11-06 起：核准提醒 hook 已拆，見下一節〕計畫核准時由 PostToolUse `ExitPlanMode` 提醒派驗收——只是提醒，模型仍可能忘。
   - 安裝 skill 改名 `cc-harness` → `cc-setup`（避免 `/cch-lite:cc-harness` 這種混名）。
   - 帳號層改裝 cch-lite；已裝舊 cc-harness 的 repo 不動，兩套並存由使用者逐個換。
@@ -395,7 +395,7 @@
   「開（fable）子 agent audit／review 你這建議／你的做法」都沒進 cc-gate，由模型臨時手寫 2,000–5,900 字 prompt 派 general-purpose，
   其中 3 次審的是還沒動手的建議（沒有 diff，現行「原話＋`git diff`」抽不出條件），2 次點名 fable。
   做法：①description 與〈什麼時候跑〉加上述講法；②〈驗什麼〉加建議分支：拆逐條主張 → 查證 → 逐條判照做／換做法／不做 → 列漏掉的；
-  ③model 照點名（含 fable），沒點名 Sonnet；④審建議時 prompt 多給建議全文＋事實來源路徑，不給推論；⑤寫明跟 `/cc-root` 的分界。
+  ③model 照點名（含 fable），沒點名 Sonnet〔2026-11-28 起改 Opus〕；④審建議時 prompt 多給建議全文＋事實來源路徑，不給推論；⑤寫明跟 `/cc-root` 的分界。
   不改名：改 `cc-audit` 會跟 11-06 退役的舊名（今 `/cc-trim`）在紀錄裡混淆；`cc-review` 會跟內建 `/code-review` 在說明上更像，叫錯支的風險較高。
   不做自動觸發（自派四次定案都撤回，見 11-11 條）。**未驗**：觸發率要重開 session 才看得到。
   **翻案條件**：此後使用者再說「開子 agent audit／review 你這建議」類的話，而模型沒走 `/cc-gate`、改臨時手寫 prompt 達 3 次 → 重議觸發方式（逐字稿可查）。
@@ -516,11 +516,11 @@
 
 ## 子 agent
 
-- **2026-11-28**｜**新增 `agents/reviewer.md`（`cch-lite:reviewer`，`tools: Read, Bash`、`model: sonnet`）；`/cc-gate` 改派它**。
+- **2026-11-28**｜**新增 `agents/reviewer.md`（`cch-lite:reviewer`，`tools: Read, Bash`、`model: opus`）；`/cc-gate` 改派它，沒點名模型時預設從 sonnet 改 opus**（使用者定案：sonnet 怕審不夠深）。
   防什麼：驗收員用 `general-purpose` 時拿得到 Write／Edit，可能自己動手改掉它要驗的東西；派工忘了寫 `model` 就用主對話的模型。
   實測（headless，0.7.18 帳號層）：子 agent 自報工具只有 `Read`、`Bash`、`advisor`，叫它寫檔回 `NO_WRITE_TOOL`、檔案沒產生；
-  主對話用 haiku、派工不帶 `model` 時子 agent 跑 `claude-sonnet-5-5`；`Grep`、`Glob` 寫進 `tools` 也不會出現（本版沒有這兩支獨立工具），所以不列。
-  派工帶 `model`（使用者點名 fable／opus）會蓋過 frontmatter，這條照 Agent 工具說明，**沒實測**。
+  `Grep`、`Glob` 寫進 `tools` 也不會出現（本版沒有這兩支獨立工具），所以不列。
+  主對話用 haiku、同時派兩個：不帶 `model` 的跑 `claude-opus-5-5`（frontmatter 生效），帶 `model: "sonnet"` 的跑 `claude-sonnet-5-5`（派工參數蓋過 frontmatter）。
   `/cc-root` 的提案與挑毛病子 agent 不改：已用 `Plan`（沒有寫檔工具），而且要跟主對話同一個強模型，固定成 sonnet 反而變差。
   依據：2026-10-29～11-28 派子 agent 451 次，`general-purpose` 261 次、沒指定模型 239 次；審查／驗收類分布在 68 個 session。
   **翻案條件**：30 天內 `/cc-gate` 回報有 2 次因為少了某個工具驗不了（例如要查網頁）→ 在 `tools` 補那一支；`cch-lite:reviewer` 叫不起來 1 次 → 查載入，修不好就退回 `general-purpose`。

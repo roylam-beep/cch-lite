@@ -1,5 +1,5 @@
 ---
-description: 獨立覆核這個 session 剛做完的事（照使用者原話＋git diff，有計畫檔就照計畫檔），或剛提的建議／做法（拆成逐條主張查證）。使用者說「驗收」「照我說的驗一下」「開子 agent audit／review 你這建議／你的做法」「gate 你自己」或打 /cc-gate 才跑；派背景子 agent，模型照使用者點名（含 fable），沒點名用 Sonnet，不擋使用者，結果回來再修，最多兩輪。只回報，不改檔。只找程式 bug 用 /code-review；審既有的計畫或規則檔用 /cc-root。EN: independent check of what this session just built or proposed, background reviewer
+description: 獨立覆核這個 session 剛做完的事（照使用者原話＋git diff，有計畫檔就照計畫檔），或剛提的建議／做法（拆成逐條主張查證）。使用者說「驗收」「照我說的驗一下」「開子 agent audit／review 你這建議／你的做法」「gate 你自己」或打 /cc-gate 才跑；派背景子 agent，模型照使用者點名（含 fable），沒點名用 Opus，不擋使用者，結果回來再修，最多兩輪。只回報，不改檔。只找程式 bug 用 /code-review；審既有的計畫或規則檔用 /cc-root。EN: independent check of what this session just built or proposed, background reviewer
 argument-hint: "[可選：計畫檔路徑；或聚焦範圍；寫 opus／fable 改用該模型]"
 allowed-tools: Bash, Read, Glob, Grep
 ---
@@ -17,7 +17,7 @@ allowed-tools: Bash, Read, Glob, Grep
 ## 怎麼派
 
 被叫到的 session 不自己驗：用 Agent 工具派子 agent 照本檔跑，`subagent_type: "cch-lite:reviewer"`（工具只有讀檔與 Bash，改不到檔；叫不起來才退回 `general-purpose`），
-`model` 照使用者點名（`"opus"`、`"fable"` 等；說要嚴格沒點名用 `"opus"`），沒點名用 `"sonnet"`；`run_in_background: true`，派完照常回報、不等它。
+`model` 照使用者點名（`"fable"`、`"sonnet"` 等），沒點名用 `"opus"`；`run_in_background: true`，派完照常回報、不等它。
 prompt 只給四樣：本檔路徑（先跑 `ls "${CLAUDE_PLUGIN_ROOT}/commands/cc-gate.md"` 拿絕對路徑）、
 **使用者這次要求的原話（逐字貼，不改寫）**、計畫檔路徑（有才給）、動過的檔案清單。
 審建議時多給第五樣：建議全文，加上它依據的事實來源路徑（紀錄檔、設定檔）——給來源，不給你的推論。
