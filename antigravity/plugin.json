@@ -1,0 +1,15 @@
+{
+  "name": "cch-lite",
+  "displayName": "cch-lite (Antigravity)",
+  "version": "0.7.18-agy.1",
+  "description": "Antigravity 輕量開發治理層：cc-* skill 家族、攔截不可逆指令的 run_command hook、唯讀審查子 agent、文件閘與 repo 骨架安裝器。",
+  "author": {
+    "name": "roylam-beep"
+  },
+  "repository": "https://github.com/roylam-beep/cch-lite",
+  "suggestedPrompts": [
+    "跑 /cc-setup 幫這個 repo 鋪設 harness 骨架",
+    "用 /cc-gate 派獨立審查員驗收這輪改動",
+    "用 /cc-close 收尾本輪並產出交接單"
+  ]
+}
