@@ -369,6 +369,12 @@
 
 ## skill 家族成員
 
+- **2026-11-29**｜**`/cc-next` 拿掉 `disable-model-invocation`，使用者問「下一步」「next」時自動叫；留空時先報現在進度（做完／沒做完／沒驗證）再推薦；缺前提不再自己問 1 題，直接進 `/cch-lite:cc-grill`**，使用者定案。0.7.25。
+  推翻 11-11 條的「不選：拿掉 `disable-model-invocation`」。依據：同日帳號 `CLAUDE.md` 改成「沒完全弄懂使用者要什麼就直接進 grill，不先零散問一題」，本支第 3 步的「先問 1 題」與之相反；使用者要「問下一步就自動給進度＋建議」。
+  「建議？」仍由使用者常駐規則接，不進本支。`allowed-tools` 加 `Skill`（叫 grill 用）。Antigravity 版同步。
+  **未驗**：自動觸發要重開 session、裝上 0.7.25 才看得到；帳號層 `eli5.md` 第 3 條（what next 只回 delta＋下一步一句）跟本支四行輸出是否打架，未處理。
+  **翻案條件**：裝上後使用者問「下一步／next」連續 3 次模型沒叫本支 → 重議觸發方式；或使用者說「只是要繼續」卻被叫進本支達 3 次 → 觸發字收窄。
+
 - **2026-11-28**｜**六支唯讀 skill（`cc-trim`／`cc-grill`／`cc-root`／`cc-show`／`cc-explain`／`cc-skillcheck`）拿掉 `disallowed-tools: Write, Edit, NotebookEdit`，唯讀只靠本文**，使用者定案。0.7.24。
   實例：`/cc-grill` 訪談 14:03–15:18 在系統裡是同一輪（回答選項題不算新訊息），結束要把 19 條定案清單存進 memory，
   回 `Permission to use Write has been denied.`；那段對話是 `bypassPermissions`，使用者怎麼允許都沒用。同一天 `/cc-root` 之後寫 scratchpad 也被擋。

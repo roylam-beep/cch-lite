@@ -1,11 +1,10 @@
 ---
-description: 不知道下一步時，看現況給一個推薦並敢選邊。留空＝推薦「現在該做什麼」（含該繼續、/compact、/clear、交接或派子 agent）；給參數＝針對那個決策推薦。回三行：我建議做什麼／為什麼／做完會變怎樣，`--red` 加派紅隊反駁。按「照做」之前唯讀。EN: what next, recommend one option, decide for me
-argument-hint: "[要決定的事；可給檔案路徑。留空＝看現況推薦下一步。加 --red＝派紅隊反駁推薦]"
-allowed-tools: Read, Glob, Grep, Agent, AskUserQuestion, Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(ls:*), Bash(grep:*)
-disable-model-invocation: true
+description: 使用者問下一步時主動用這支——說「下一步」「next」「what next」「接下來做什麼」「然後呢」或打 /cc-next。先報現在進度（做完／沒做完／沒驗證），再給一個推薦並敢選邊。留空＝推薦「現在該做什麼」（含該繼續、/compact、/clear、交接或派子 agent）；給參數＝針對那個決策推薦。缺只有使用者知道的前提就直接進 /cc-grill。`--red` 加派紅隊反駁。按「照做」之前唯讀。EN: what next, where are we, recommend one option, decide for me
+argument-hint: "[要決定的事；可給檔案路徑。留空＝報進度並推薦下一步。加 --red＝派紅隊反駁推薦]"
+allowed-tools: Read, Glob, Grep, Agent, AskUserQuestion, Skill, Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(ls:*), Bash(grep:*)
 ---
 
-給推薦，對象是 $ARGUMENTS。留空就推薦「現在該做什麼」；含 `--red` 就跑第 4 步。
+給推薦，對象是 $ARGUMENTS。留空就先報現在進度、再推薦「現在該做什麼」；含 `--red` 就跑第 4 步。
 
 **你的工作是替使用者想出一個推薦，而且敢選。** 事實你查，推薦你給，拍板使用者做。
 「一個推薦」是一個**做法**，不是一件工作：彼此不衝突、都該做的事全部放進同一個推薦，照做就一次做完。
@@ -14,6 +13,9 @@ disable-model-invocation: true
 
 - 留空：`git status`、`git log --oneline -10`、`BACKLOG.md`、`handovers/` 最新一份、本次對話。
 - 給參數：參數提到的檔案與相關程式；上面那組只在跟這個決策有關時才讀。
+
+留空時，從上面這組整理出進度：做完了什麼、還沒做完什麼、做了但沒驗證的什麼。
+只算上次回報之後的變化；以 git 與本次對話為準，查不到的不寫。
 
 查得到的事實不拿去問人。
 
@@ -27,9 +29,8 @@ disable-model-invocation: true
 
 ## 3. 前提不足
 
-查完還缺**只有使用者知道、而且會改變推薦**的事 → 用一次 `AskUserQuestion` 問 **1 題**
-（2 個選項，建議答案放第一個，`label` 結尾加 `(Recommended)`）。
-1 題問不完 → 不硬推薦，回一句「前提太多，先跑 `/cc-grill`」就停。
+查完還缺**只有使用者知道、而且會改變推薦**的事 → 不自己零散問、也不硬推薦，
+直接叫 `/cch-lite:cc-grill` 訪談；問清楚後回第 2 步，照新前提給推薦。
 
 ## 4. 紅隊（只有 `--red`）
 
@@ -38,9 +39,10 @@ disable-model-invocation: true
 
 ## 5. 輸出
 
-固定三行：
+留空時固定四行；給參數時第一行「現在進度」不寫，固定三行：
 
 ```
+現在進度：<做完：…；沒做完：…；沒驗證：…——沒有的那項整項不寫>
 我建議做什麼：<條列，一點一句；含多件事就逐件列，件件都在照做範圍內>
 為什麼：<最多兩句>
 做完會變怎樣：<使用者看得到的那面>
@@ -67,10 +69,11 @@ disable-model-invocation: true
 - **一定要選。**「看情況」「兩個都可以」不算推薦；分不出高下就把分界寫進「改變推薦的條件」，還是選一個。
 - **只給 1 個推薦**（一個做法，可以含多件事）。不列互斥選項的清單、不排序、不加「另外也可以考慮」。
 - 跟 `/cc-grill` 的分界：grill 是 Claude 問使用者、問到雙方理解一致；本支是使用者問 Claude、一次給推薦。
+  本支缺使用者才知道的前提時交給 grill，不自己問。
 
 ## 防什麼
 
 使用者問「下一步做什麼」，拿到的卻是一份列滿選項、不敢選邊的比較，
 還得再追問一輪才有答案。也防反方向：把使用者要的整包工作切成一小批推薦，按了照做只做那批，
 剩下的還要再追一輪（實例見 `docs/decisions.md`）。
-對話裡隨口問的「建議？」不靠本支接（本支只能手打）；那由使用者自己的常駐規則處理。
+本支接「下一步」「next」這類問進度與方向的話；對話裡隨口問的「建議？」不靠本支接，那由使用者自己的常駐規則處理。
