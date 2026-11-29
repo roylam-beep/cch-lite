@@ -6,7 +6,7 @@ Claude Code 專用的**輕量**開發治理層（harness）：skill 家族、hoo
 
 前身是 `roylam-beep/cc-harness`（凍結在 0.5.2，歷史與 review 都留在那裡）。2026-10-29 拆出：
 不帶規格總表與工單層，規劃用 Claude Code 內建 plan mode，驗收照 plan 在背景跑。
-派工另成獨立的 `roylam-beep/rr-dispatcher`，兩者互不相關。
+派工曾另成 `roylam-beep/rr-dispatcher`，2026-11-29 起停用、帳號層已移除。
 
 ## 目錄
 

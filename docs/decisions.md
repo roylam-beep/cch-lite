@@ -369,6 +369,9 @@
 
 ## skill 家族成員
 
+- **2026-11-29**｜**停用 `rr-dispatcher`（帳號層解除安裝、移除 marketplace）；`/cc-batch` 拿掉指向 `/rr-dispatcher:cc-dispatch` 的分界句，改寫「本支不開分支、不開 PR、不派 cloud agent」**，使用者定案（「rr 系列不再用了」）。0.7.26。
+  **翻案條件**：使用者要再用派工 skill → 重裝 `roylam-beep/rr-dispatcher` 並把分界句加回。
+
 - **2026-11-29**｜**`/cc-next` 拿掉 `disable-model-invocation`，使用者問「下一步」「next」時自動叫；留空時先報現在進度（做完／沒做完／沒驗證）再推薦；缺前提不再自己問 1 題，直接進 `/cch-lite:cc-grill`**，使用者定案。0.7.25。
   推翻 11-11 條的「不選：拿掉 `disable-model-invocation`」。依據：同日帳號 `CLAUDE.md` 改成「沒完全弄懂使用者要什麼就直接進 grill，不先零散問一題」，本支第 3 步的「先問 1 題」與之相反；使用者要「問下一步就自動給進度＋建議」。
   「建議？」仍由使用者常駐規則接，不進本支。`allowed-tools` 加 `Skill`（叫 grill 用）。Antigravity 版同步。

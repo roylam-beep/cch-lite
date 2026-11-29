@@ -1,5 +1,5 @@
 ---
-description: 一串雜亂的工作（BACKLOG、審查結果、使用者貼的清單）一口氣做完：逐條核對還在不在 → 按根因分組 → 切成檔案不交集的批 → 使用者點頭 → 同時派背景子 agent（預設 Sonnet）各做一批、不准 commit → 主 session 收共用檔、跑整套測試 → 跑 /code-review 修完 → 每批各一個 commit，不 push。修 bug、寫新功能、清待辦都能用。使用者打 /cc-batch，或說「哪些有關連一併處理」「分批一起做」「開子 agent 批 1、2、3 併行」時跑；只有一件事不用這支。要開分支、開 PR、派 cloud agent 用 /rr-dispatcher:cc-dispatch。EN: triage a mixed list, group by root cause, fan out parallel subagents, review, commit per batch
+description: 一串雜亂的工作（BACKLOG、審查結果、使用者貼的清單）一口氣做完：逐條核對還在不在 → 按根因分組 → 切成檔案不交集的批 → 使用者點頭 → 同時派背景子 agent（預設 Sonnet）各做一批、不准 commit → 主 session 收共用檔、跑整套測試 → 跑 /code-review 修完 → 每批各一個 commit，不 push。修 bug、寫新功能、清待辦都能用。使用者打 /cc-batch，或說「哪些有關連一併處理」「分批一起做」「開子 agent 批 1、2、3 併行」時跑；只有一件事不用這支。本支不開分支、不開 PR、不派 cloud agent。EN: triage a mixed list, group by root cause, fan out parallel subagents, review, commit per batch
 argument-hint: "[清單來源：BACKLOG 編號、檔案路徑或直接貼清單；留空＝本對話最近一串待做事項；寫 opus／fable 改子 agent 模型]"
 allowed-tools: Bash, Read, Glob, Grep, Write, Edit, Agent, Skill
 ---
@@ -11,7 +11,7 @@ allowed-tools: Bash, Read, Glob, Grep, Write, Edit, Agent, Skill
 ## 什麼時候跑
 
 使用者打 `/cc-batch`，或說「哪些有關連、可一併處理」「分批一起做」「開子 agent 批 1、2、3 併行」。
-清單只有一件，或每件都要改同一批檔 → 不用這支，直接做。要開分支、開 PR、派 cloud agent → `/rr-dispatcher:cc-dispatch`。
+清單只有一件，或每件都要改同一批檔 → 不用這支，直接做。本支不開分支、不開 PR、不派 cloud agent。
 
 ## 步驟（照順序，不跳）
 
@@ -59,7 +59,7 @@ allowed-tools: Bash, Read, Glob, Grep, Write, Edit, Agent, Skill
 - 只作用於當前 repo；跨 repo 的清單每個 repo 各跑一次。
 - 不 push、不開 PR、不切分支；push 照使用者當輪授權另外問。
 - 子 agent 的回報是線索不是證據：commit 前主 session 自己看過 diff、跑過測試。
-- 分界：只追一個問題的根因用 `/cc-root`；做完驗有沒有照要求做到用 `/cc-gate`；開 PR 派工用 `/rr-dispatcher:cc-dispatch`。
+- 分界：只追一個問題的根因用 `/cc-root`；做完驗有沒有照要求做到用 `/cc-gate`。
 
 ## 回報
 
