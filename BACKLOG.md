@@ -16,4 +16,3 @@
 | 37 | `antigravity/hooks/guard-bash.mjs` 與 `hooks/guard-bash.mjs` 判斷邏輯重複約 1,100 行，改一邊另一邊不跟；併成一份 | 2026-11-28 |
 | 38 | `antigravity/skills/` 從 0.7.18 改寫，已落後 `commands/`（cc-root 差 87 行）；定怎麼跟版 | 2026-11-28 |
 | 39 | 實測 Antigravity 收到 `force_ask` 是否真的跳確認框（跑 `git commit --amend`），結果記進 decisions | 2026-11-28 |
-| 40 | `tools/check-plugin-sync.sh` 輸出 `$VER｜$WHERE` 被截斷成亂碼，致 `test/plugin-sync.test.sh` 3/8 項失敗，待修 | 2026-12-09 |

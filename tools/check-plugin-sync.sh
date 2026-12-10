@@ -46,7 +46,7 @@ try:
 except Exception:
     sys.exit(3)
 for e in ROWS:
-    print("\x1f".join([e.get("scope") or "user", e.get("projectPath") or "", e.get("installPath") or "", e.get("version") or "?"]))' "$REC" "$1")" || { echo "PLUGIN_SYNC FAIL：讀不懂安裝紀錄 $REC（不是合法 JSON 或缺 plugins 欄位）"; RC=1; return; }
+    print("\x1f".join([e.get("scope") or "user", e.get("projectPath") or "", e.get("installPath") or "", e.get("version") or "?"]))' "$REC" "$1")" || { echo "PLUGIN_SYNC FAIL：讀不懂安裝紀錄 ${REC}（不是合法 JSON 或缺 plugins 欄位）"; RC=1; return; }
   [ -n "$LIST" ] || { echo "PLUGIN_SYNC 跳過（$1 沒裝在本機）"; return; }
   while IFS="$SEP" read -r SCOPE PROJ CACHE VER; do
     if [ -n "$PROJ" ]; then
@@ -57,11 +57,11 @@ for e in ROWS:
       FIX="claude plugin update $1@cch-lite --scope $SCOPE"
     fi
     if [ -n "$PROJ" ] && [ ! -d "$PROJ" ]; then
-      echo "PLUGIN_SYNC 提示（$1 $VER｜$WHERE）：專案資料夾已不存在，這筆安裝紀錄是殘留的，不比對"
+      echo "PLUGIN_SYNC 提示（$1 ${VER}｜${WHERE}）：專案資料夾已不存在，這筆安裝紀錄是殘留的，不比對"
       continue
     fi
     if [ -z "$CACHE" ] || [ ! -d "$CACHE" ]; then
-      echo "PLUGIN_SYNC 提示（$1 $VER｜$WHERE）：找不到安裝的複本 ${CACHE:-（紀錄沒寫路徑）}，不比對"
+      echo "PLUGIN_SYNC 提示（$1 ${VER}｜${WHERE}）：找不到安裝的複本 ${CACHE:-（紀錄沒寫路徑）}，不比對"
       continue
     fi
     # `.in_use` 是 runtime 寫進快取的佔用標記，不是內容——不排除會恆紅。
@@ -72,14 +72,14 @@ for e in ROWS:
             [ "$(ls "$2/commands")" = "$(ls "$CACHE/commands" 2>/dev/null)" ] || \
             echo "commands/ 檔名不同：repo [$(ls "$2/commands" | tr '\n' ' ')] 快取 [$(ls "$CACHE/commands" 2>/dev/null | tr '\n' ' ')]")"
     if [ -n "$DIFF" ]; then
-      echo "PLUGIN_SYNC FAIL（$1 $VER｜$WHERE）：裝著的 hook／tools／command 清單與本 repo 不一致——這裡跑著的是舊版"
+      echo "PLUGIN_SYNC FAIL（$1 ${VER}｜${WHERE}）：裝著的 hook／tools／command 清單與本 repo 不一致——這裡跑著的是舊版"
       printf '%s\n' "$DIFF" | head -20
       echo "→ 先確認 $2/.claude-plugin/plugin.json 的 version 已 bump，再跑：$FIX"
       echo "  然後重開 session"
       RC=1
       continue
     fi
-    echo "PLUGIN_SYNC OK（$1 $VER｜$WHERE：hooks/、tools/、commands/ 檔名和 $CACHE 一致）"
+    echo "PLUGIN_SYNC OK（$1 ${VER}｜${WHERE}：hooks/、tools/、commands/ 檔名和 ${CACHE} 一致）"
   done <<EOF
 $LIST
 EOF

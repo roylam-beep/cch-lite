@@ -23,4 +23,4 @@ for f in "$SRC"/*; do
   rm -f "$DST/$n"  # 原本是 symlink 時換掉連結本身，不寫穿到連結指向的檔
   cp "$f" "$DST/$n" && chmod +x "$DST/$n" && echo "→ 裝上 $n"
 done
-echo "裝在 $DST（不進版控；真身在 $SRC）"
+echo "裝在 ${DST}（不進版控；真身在 ${SRC}）"
