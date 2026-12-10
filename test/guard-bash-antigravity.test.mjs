@@ -1,14 +1,22 @@
-// antigravity/hooks/guard-bash.mjs 的輸出契約測試。判斷哪些指令危險由 guard-bash.test.mjs 測（兩份邏輯相同），
+// antigravity/hooks/guard-bash.mjs 的輸出契約測試。判斷哪些指令危險由 guard-bash.test.mjs 測（兩邊共用 guard-bash-core.mjs，
+// 第一項鎖住兩份核心逐字相同——防 BACKLOG #37「改一邊另一邊不跟」），
 // 這支只測 Antigravity 那一側的對接：**每一次都要印出帶 decision 的答案**。
 // 防什麼：放行時印 `{}`。Antigravity 的 PreToolUse 規定 decision 必填，缺了當成拒絕，
 // 所有 run_command 都跑不了（2026-11-28 實際發生，見 docs/decisions.md「Antigravity 版」）。
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const HOOK = fileURLToPath(new URL("../antigravity/hooks/guard-bash.mjs", import.meta.url));
+
+test("兩份判斷核心逐字相同（改了 hooks/guard-bash-core.mjs 就 cp 到 antigravity/hooks/）", () => {
+  const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
+  assert.ok(read("../hooks/guard-bash-core.mjs") === read("../antigravity/hooks/guard-bash-core.mjs"),
+    "antigravity/hooks/guard-bash-core.mjs 跟 hooks/guard-bash-core.mjs 不一樣：cp hooks/guard-bash-core.mjs antigravity/hooks/");
+});
 const payload = (cmd) => JSON.stringify({
   toolCall: { id: "t", name: "run_command", args: { CommandLine: cmd } },
   hookEventName: "PreToolUse",

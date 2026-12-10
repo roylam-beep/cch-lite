@@ -13,6 +13,5 @@
 | 34 | 實測：帳號層 bump 後跑 update 照樣更新快取，同版才印「從資料夾讀」；README 生效表、check-plugin-sync 照此改正 | 2026-11-22 |
 | 35 | guard-bash：`rm $X /x` 的 `$X` 來自環境（同條指令沒設）照放行，可能是 -rf；要不要改成問待使用者定 | 2026-11-21 |
 | 36 | #34 經 /cc-root 實跑：根因是拿 CLI 文字推載入來源；改 README 前先讓 guard-bash 印 CLAUDE_PLUGIN_ROOT 實測 | 2026-11-28 |
-| 37 | `antigravity/hooks/guard-bash.mjs` 與 `hooks/guard-bash.mjs` 判斷邏輯重複約 1,100 行，改一邊另一邊不跟；併成一份 | 2026-11-28 |
 | 38 | `antigravity/skills/` 從 0.7.18 改寫，已落後 `commands/`（cc-root 差 87 行）；定怎麼跟版 | 2026-11-28 |
 | 39 | 實測 Antigravity 收到 `force_ask` 是否真的跳確認框（跑 `git commit --amend`），結果記進 decisions | 2026-11-28 |
