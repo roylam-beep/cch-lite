@@ -592,6 +592,14 @@
   app 內建的說明檔只列 allow／deny／ask／force_ask，沒寫這一點。這一條是照文件寫的，**行為未實測**。
 - **2026-11-28**｜**未驗**：`{"decision":"force_ask"}` 在 Antigravity 裡是否真的跳確認框。安裝後出現過的指令全是該放行的，
   沒有一次走到這條路；`test/guard-bash-antigravity.test.mjs` 只證明 hook 印對了，不證明 Antigravity 照做。
+- **2026-12-10**｜**guard-bash 判斷邏輯抽成 `hooks/guard-bash-core.mjs`，`antigravity/hooks/` 放逐字複本**，使用者經 `/cc-grill` 定案（BACKLOG #37）。
+  兩個入口檔只管讀 stdin、印各平台答案。antigravity/ 會被 rsync 到別處單獨安裝，不能跨目錄 import，所以是複本不是引用；
+  `test/guard-bash-antigravity.test.mjs` 第一項鎖兩份逐字相同。另一案「不併、共用測試」沒選：改判斷仍要改兩次。
+- **2026-12-10**｜**Antigravity 版 skill 手動補到跟主版一致；之後主版改了只印警告、不擋 commit**，使用者經 `/cc-grill` 定案（BACKLOG #38）。
+  `test/antigravity-sync.test.sh` 比對 `test/antigravity-synced.txt` 記的主版 cksum。另一案「寫腳本自動產生」沒選：cc-root／cc-setup 平台差異多，替換規則會比內容還複雜。
+  Antigravity 版 cc-batch 指向 `/teamwork` 的兩處**保留**（使用者定；Antigravity 有沒有這個指令本 repo 沒查證）。
+  **翻案條件**：警告累積到半數以上 skill 落後還沒人補 → 改成紅燈擋 commit。
+- **2026-12-10**｜**加 `.github/workflows/test.yml`，每次推送在 Linux、UTF-8 語系下跑 `test/run-all.sh`**，使用者定案。沒有 claude 指令的項目印跳過。
 
 ## 未達標，明列
 

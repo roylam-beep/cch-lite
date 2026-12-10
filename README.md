@@ -16,7 +16,8 @@ Claude Code 專用的**輕量**開發治理層（harness）：skill 家族、hoo
 commands/cc-*.md                skill 家族（**唯一一份**，帳號層已清空）
 agents/reviewer.md              唯讀審查子 agent（`cch-lite:reviewer`），/cc-gate 派它
 hooks/hooks.json                plugin 掛哪些 hook 以這檔為準
-hooks/guard-bash.mjs            PreToolUse(Bash) 不可逆指令與遠端寫入跳確認框，使用者按允許才跑（fail open）
+hooks/guard-bash.mjs            PreToolUse(Bash) 入口：不可逆指令與遠端寫入跳確認框，使用者按允許才跑（fail open）
+hooks/guard-bash-core.mjs       上面那支的判斷核心；antigravity/hooks/ 有一份逐字複本
 templates/                      /cch-lite:cc-setup 安裝進 repo 的骨架（複製，不 symlink）
 tools/check_docs.py             文件水位與死指標六類判定（pre-commit 掛這支）
 tools/install-hooks.sh          把 templates/hooks/ 裝進當前 repo 的 .git/hooks/
@@ -29,7 +30,7 @@ docs/decisions.md
 
 ## Antigravity 版
 
-`antigravity/` 是裝在 `~/.gemini/config/plugins/cch-lite/` 那份外掛的版控真身（`0.7.18-agy.1`，2026-11-28 原樣匯入）。
+`antigravity/` 是裝在 `~/.gemini/config/plugins/cch-lite/` 那份外掛的版控真身（`0.7.28-agy.1`；2026-11-28 從 0.7.18 原樣匯入，12-10 補到跟主版一致）。
 **以 repo 這份為準**：要改就改這裡，再同步過去；直接改安裝的那份，下次同步會被蓋掉。
 
 ```bash
@@ -42,7 +43,8 @@ rsync -a --delete antigravity/ ~/.gemini/config/plugins/cch-lite/   # repo → �
 ### 防什麼
 
 Antigravity 版只存在某一台機器的設定資料夾裡、沒有版控：改壞了退不回去，重新產生時修過的地方會整包消失。
-`test/guard-bash-antigravity.test.mjs` 另外守一條：hook 每次都要印出帶 `decision` 的答案（由來見 `docs/decisions.md`）。
+`test/guard-bash-antigravity.test.mjs` 另外守兩條：兩份 `guard-bash-core.mjs` 逐字相同；hook 每次都要印出帶 `decision` 的答案（由來見 `docs/decisions.md`）。
+主版 skill 改了、Antigravity 那支還沒跟：`sh test/antigravity-sync.test.sh` 印警告；補完跑 `sh test/antigravity-sync.test.sh --record <名稱>`。
 
 ## 安裝（別的機器、別人）
 
