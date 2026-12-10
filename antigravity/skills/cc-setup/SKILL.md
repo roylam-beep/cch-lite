@@ -41,8 +41,9 @@ sh ~/.gemini/config/plugins/cch-lite/tools/install-hooks.sh        # git hook（
   扣掉 harness 自己的與產物目錄，頂層目錄依檔數由多到少取到涵蓋八成，印出來就是 Antigravity 格式的 `globs`（`**/<dir>/**` 逗號分隔）：
 
   ```bash
-  git ls-files | grep -vE '^(\.agents|\.claude|\.github|handovers|docs/archive|node_modules|vendor|dist|build)/|^scripts/check_docs\.py$'     | grep / | cut -d/ -f1 | sort | uniq -c | sort -rn     | awk '{n[NR]=$1; d[NR]=$2; t+=$1} END {for(i=1;i<=NR;i++){s+=n[i]; printf "**/%s/**%s", d[i], (s*10>=t*8?"
-":", "); if(s*10>=t*8) exit}}'
+  git ls-files | grep -vE '^(\.agents|\.claude|\.github|handovers|docs/archive|node_modules|vendor|dist|build)/|^scripts/check_docs\.py$' \
+    | grep / | cut -d/ -f1 | sort | uniq -c | sort -rn \
+    | awk '{n[NR]=$1; d[NR]=$2; t+=$1} END {for(i=1;i<=NR;i++){s+=n[i]; printf "**/%s/**%s", d[i], (s*10>=t*8?"\n":", "); if(s*10>=t*8) exit}}'
   ```
 
   有輸出 → 填進 `globs:`、刪掉 `TODO(globs)` 那段，收尾明列「globs＝依檔數推測：X」。沒輸出（空 repo、檔全在根目錄）

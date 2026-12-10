@@ -61,11 +61,12 @@ find . .agents/skills ~/.gemini/config/skills ~/.gemini/config/plugins ~/.gemini
 ```bash
 n=<名稱>
 # Antigravity 逐字稿中提到 /<名稱> 或該 skill 的紀錄
-grep -rhoE "(/$n\b|"$n")" ~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl 2>/dev/null | wc -l
+grep -rhoE "(/$n\b|\"$n\")" ~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl 2>/dev/null | wc -l
 # 若同時有 Claude Code 逐字稿也可一併對照
-grep -rhoE "$n</command-name>[^<]{0,40}<command-args>[^<]{0,120}" ~/.claude/projects --include='*.jsonl' 2>/dev/null   | sed 's/.*<command-args>//' | sort | uniq -c | sort -rn | head -30
+grep -rhoE "$n</command-name>[^<]{0,40}<command-args>[^<]{0,120}" ~/.claude/projects --include='*.jsonl' 2>/dev/null \
+  | sed 's/.*<command-args>//' | sort | uniq -c | sort -rn | head -30
 grep -rhoE "$n</command-name>" ~/.claude/projects --include='*.jsonl' 2>/dev/null | wc -l
-grep -rhoE ""skill": ?"[^"]*$n"" ~/.claude/projects --include='*.jsonl' 2>/dev/null | wc -l
+grep -rhoE "\"skill\": ?\"[^\"]*$n\"" ~/.claude/projects --include='*.jsonl' 2>/dev/null | wc -l
 ```
 
 續接的 session 會重複計，次數只看相對大小；夾著指令字串的雜訊行略過。沒有逐字稿就寫「無紀錄」跳過。
