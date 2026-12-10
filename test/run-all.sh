@@ -12,8 +12,10 @@ echo "── plugin loads ──"
 sh tools/check-plugin-loads.sh
 echo "── plugin sync ──"
 sh tools/check-plugin-sync.sh
-sh test/plugin-sync.test.sh | tail -1
-sh test/plugin-sync.test.sh >/dev/null
+out=$(sh test/plugin-sync.test.sh 2>&1) || { echo "$out"; exit 1; }
+echo "$out" | tail -1
+echo "── shell 變數緊貼全形字 ──"
+sh test/shell-var-utf8.test.sh
 echo "── check_docs ──"
 python3 tools/check_docs.py .
 echo "── check_docs 別名與設定 ──"
@@ -30,8 +32,8 @@ sh test/pre-commit.test.sh
 echo "── harness workflow ──"
 sh test/harness-workflow.test.sh
 echo "── marketplace-repo ──"
-sh test/marketplace-repo.test.sh | tail -1
-sh test/marketplace-repo.test.sh >/dev/null
+out=$(sh test/marketplace-repo.test.sh 2>&1) || { echo "$out"; exit 1; }
+echo "$out" | tail -1
 echo "── guard-bash ──"
 out=$(node test/guard-bash.test.mjs 2>&1) || { echo "$out"; exit 1; }
 echo "$out" | grep -E "(tests|pass|fail) [0-9]"
