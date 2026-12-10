@@ -1,0 +1,16 @@
+# 防什麼：只在一台 Mac 上跑 test/run-all.sh，別的 session（含 Antigravity）改了東西沒跑就推，沒人發現。
+# 每次推送與 PR 都在 Linux 上跑同一支整包閘。沒裝 claude 指令與 plugin，validate／載入／安裝同步那幾項會印跳過。
+name: test
+on:
+  push:
+  pull_request:
+jobs:
+  run-all:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # UTF-8 語系：BACKLOG #40 那類全形字截斷只在 UTF-8 下出現，要在這個條件下驗。
+      - run: LC_ALL=C.UTF-8 sh test/run-all.sh
