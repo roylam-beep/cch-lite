@@ -12,7 +12,9 @@ trap 'rm -rf "$TMP"' EXIT
 FAIL=0
 ok()  { echo "  ✔ $1"; }
 bad() { echo "  ✘ $1"; FAIL=1; }
-run() { HOME="$TMP/home" python3 "$ROOT/tools/check_docs.py" "$TMP/r" 2>&1; }
+# CHECK_DOCS_PY 指定要測哪一份（run-all 也拿它測 antigravity/tools/ 那份）；不設＝主版。
+PY="${CHECK_DOCS_PY:-$ROOT/tools/check_docs.py}"
+run() { HOME="$TMP/home" python3 "$PY" "$TMP/r" 2>&1; }
 mkdir -p "$TMP/r" "$TMP/home"
 
 # ── 1. BACKLOG 英文檔頭 ──

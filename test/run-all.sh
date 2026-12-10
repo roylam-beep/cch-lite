@@ -6,8 +6,12 @@ ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$ROOT"
 echo "── claude plugin validate --strict ──"
 # 兩份 manifest 都要逐檔驗。`validate .` 在兩者都存在時只驗 marketplace，plugin.json 會被跳過。
-claude plugin validate .claude-plugin/plugin.json --strict
-claude plugin validate .claude-plugin/marketplace.json --strict
+if command -v claude >/dev/null 2>&1; then
+  claude plugin validate .claude-plugin/plugin.json --strict
+  claude plugin validate .claude-plugin/marketplace.json --strict
+else
+  echo "PLUGIN_VALIDATE 跳過（沒有 claude 指令，CI 本來就沒有）"
+fi
 echo "── plugin loads ──"
 sh tools/check-plugin-loads.sh
 echo "── plugin sync ──"
@@ -20,6 +24,9 @@ echo "── check_docs ──"
 python3 tools/check_docs.py .
 echo "── check_docs 別名與設定 ──"
 sh test/check-docs-config.test.sh
+echo "── check_docs（Antigravity 版）──"
+python3 antigravity/tools/check_docs.py .
+CHECK_DOCS_PY="$ROOT/antigravity/tools/check_docs.py" sh test/check-docs-config.test.sh
 echo "── test_skills ──"
 python3 test/test_skills.py
 sh test/test-skills-hash.test.sh

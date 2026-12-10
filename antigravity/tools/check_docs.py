@@ -238,7 +238,6 @@ def check_plugin_manifest(root, fails):
         except ValueError as err:
             fails.append(f"{rel} 不是合法 JSON：{err}")
             continue
-        checked += 1
         for key in ("commands", "agents", "skills", "hooks", "logo"):
             val = data.get(key)
             for item in ([val] if isinstance(val, str) else (val or [])):
