@@ -1,17 +1,13 @@
 ---
 name: cc-gate
-description: 獨立覆核這個 session 剛做完的事（照使用者原話＋git diff，有計畫檔就照計畫檔），或剛提的建議／做法（拆成逐條主張查證）。使用者說「驗收」「照我說的驗一下」「開子 agent audit／review 你這建議／你的做法」「gate 你自己」或打 /cc-gate 才跑；派背景子 agent，模型照使用者點名，沒點名用 pro，不擋使用者，結果回來再修，最多兩輪。只回報，不改檔。只找程式 bug 也可直接派 reviewer；審既有的計畫或規則檔用 /cc-root。EN: independent check of what this session just built or proposed, background reviewer
+description: 獨立覆核這個 session 剛做完的事（照使用者原話＋git diff，有計畫檔就照計畫檔），或剛提的建議／做法（拆成逐條主張查證）。使用者說「驗收」「照我說的驗一下」「做完了，對一下有沒有照我要的做」「開子 agent audit／review／審你這建議／你的做法」「gate 你自己」或打 /cc-gate 才跑；派背景子 agent，模型照使用者點名，沒點名用 pro，不擋使用者，結果回來再修，最多兩輪。只回報，不改檔。只找程式 bug 也可直接派 reviewer；審既有的計畫或規則檔用 /cc-root。EN: independent check of what this session just built or proposed, background reviewer
 ---
 
 對**這次做出來的東西，或這個 session 剛提的建議**跑獨立覆核（計畫檔路徑、聚焦範圍或指定模型依使用者要求）。
 
-價值全來自「跑的人不是寫的人」——寫的人帶著寫錯時的同一組假設，自己驗不出「跑得動但語意錯」。
-
 ## 什麼時候跑
 
-使用者說了才跑：「驗收」「照我說的驗一下」「做完了，對一下有沒有照我要的做」，或直接打 `/cc-gate`。
-「開子 agent audit／review 你這建議」「開子 agent 審你的做法」「gate 你自己」也算——對象是還沒動手的建議時走〈驗什麼〉的建議分支。
-不自己決定要不要派——以前靠做事的 session 記得自派，實測幾乎沒派過（`docs/decisions.md`）。
+使用者說了才跑，不自己決定要不要派。對象是還沒動手的建議時走〈驗什麼〉的建議分支。
 
 ## 怎麼派
 
@@ -48,8 +44,6 @@ description: 獨立覆核這個 session 剛做完的事（照使用者原話＋g
 - **不改任何檔。** 想動手修就是搞錯角色：缺陷回報給派你的 session，由它修。
 - 只作用於當前 repo；動到兩個 repo 就各驗一次，沒驗的那個在結論明列。
 - 不確定標 `[需確認]`。缺陷與範圍外發現分開列，混在一起等於把缺陷埋了。
-- 跟一般程式 review 的分界：那是找程式寫錯的地方；本支對的是「有沒有照要求做到」。
-- 跟 `/cc-root` 的分界：既有的計畫或規則檔走那支的審查；本 session 剛產出的改動或建議走本支。
 
 ## 回報
 

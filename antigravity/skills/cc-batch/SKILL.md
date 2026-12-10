@@ -1,6 +1,6 @@
 ---
 name: cc-batch
-description: 一串雜亂的工作（BACKLOG、審查結果、使用者貼的清單）一口氣做完：逐條核對還在不在 → 按根因分組 → 切成檔案不交集的批 → 使用者點頭 → 同時派背景子 agent 各做一批、不准 commit → 主 session 收共用檔、跑整套測試 → 派 reviewer 子 agent 審查修完 → 每批各一個 commit，不 push。修 bug、寫新功能、清待辦都能用。使用者打 /cc-batch，或說「哪些有關連一併處理」「分批一起做」「開子 agent 批 1、2、3 併行」時跑；只有一件事不用這支。要團隊開分支開 PR 派工可用 /teamwork。EN: triage a mixed list, group by root cause, fan out parallel subagents, review, commit per batch
+description: 一串雜亂的工作（BACKLOG、審查結果、使用者貼的清單）一口氣做完：按根因分批、併行派子 agent 做，審過才 commit，不 push。修 bug、寫新功能、清待辦都能用。使用者打 /cc-batch，或說「哪些有關連一併處理」「分批一起做」「開子 agent 批 1、2、3 併行」時跑；只有一件事不用這支。要團隊開分支開 PR 派工可用 /teamwork。EN: triage a mixed list, group by root cause, fan out parallel subagents, review, commit per batch
 ---
 
 把一串雜亂的工作一口氣做完。對象依使用者指定的清單來源決定（BACKLOG 編號、檔案路徑或直接貼清單；留空＝本對話最近一串待做事項；有指定模型名時依指定切換子 agent 模型）。
@@ -9,8 +9,7 @@ description: 一串雜亂的工作（BACKLOG、審查結果、使用者貼的清
 
 ## 什麼時候跑
 
-使用者打 `/cc-batch`，或說「哪些有關連、可一併處理」「分批一起做」「開子 agent 批 1、2、3 併行」。
-清單只有一件，或每件都要改同一批檔 → 不用這支，直接做。要多 agent 協作開分支開 PR → `/teamwork`。
+清單只有一件，或每件都要改同一批檔 → 不用這支，直接做。
 
 ## 步驟（照順序，不跳）
 

@@ -70,7 +70,7 @@ allowed-tools: Read, Glob, Grep, mcp__visualize__read_me, mcp__visualize__show_w
 
 ## 結尾禁止
 
-不反問、不提新方案、不問「這樣清楚嗎」。講完就停。
+不反問、不問「這樣清楚嗎」。講完就停。
 
 ## 參考範本
 

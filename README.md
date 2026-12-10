@@ -30,7 +30,7 @@ docs/decisions.md
 
 ## Antigravity 版
 
-`antigravity/` 是裝在 `~/.gemini/config/plugins/cch-lite/` 那份外掛的版控真身（`0.7.28-agy.1`；2026-11-28 從 0.7.18 原樣匯入，12-10 補到跟主版一致）。
+`antigravity/` 是裝在 `~/.gemini/config/plugins/cch-lite/` 那份外掛的版控真身（`0.7.31-agy.1`；2026-11-28 從 0.7.18 原樣匯入，12-10 補到跟主版一致）。
 **以 repo 這份為準**：要改就改這裡，再同步過去；直接改安裝的那份，下次同步會被蓋掉。
 
 ```bash
