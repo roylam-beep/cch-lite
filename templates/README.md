@@ -11,7 +11,6 @@
 | `BACKLOG.md` | `<repo>/BACKLOG.md` | 不動 |
 | `handovers/README.md` | `<repo>/handovers/README.md` | 不動 |
 | `docs/archive/rounds.md` | `<repo>/docs/archive/rounds.md` | 不動 |
-| `docs/archive/ICEBERG.md` | `<repo>/docs/archive/ICEBERG.md` | 不動 |
 | `.claude/rules/implementation.md` | 同路徑 | 不動 |
 | `.claude/settings.json` | 同路徑 | 不動（見 W4.4） |
 | `hooks/pre-commit` | `<repo>/.git/hooks/pre-commit` | 內容相同不動；不同則備份成 `.bak` 後覆寫 |

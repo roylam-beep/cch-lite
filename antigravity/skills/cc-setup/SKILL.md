@@ -77,7 +77,7 @@ sh ~/.gemini/config/plugins/cch-lite/tools/install-hooks.sh        # git hook（
   # W4.7 標準件不准被 .gitignore 排除
   if git rev-parse --git-dir >/dev/null 2>&1; then
     add() { for l in "$@"; do printf '%s\n' "$l" >> .gitignore; echo "+ .gitignore: $l"; done; }
-    FILES="AGENTS.md BACKLOG.md handovers/README.md docs/archive/rounds.md docs/archive/ICEBERG.md .agents/rules/implementation.md scripts/check_docs.py .github/workflows/harness.yml"
+    FILES="AGENTS.md BACKLOG.md handovers/README.md docs/archive/rounds.md .agents/rules/implementation.md scripts/check_docs.py .github/workflows/harness.yml"
     for p in $FILES; do
       [ -e "$p" ] && git check-ignore -q "$p" || continue
       git check-ignore -v "$p"
@@ -107,7 +107,7 @@ sh ~/.gemini/config/plugins/cch-lite/tools/install-hooks.sh        # git hook（
 ## 第二段：自檢
 
 1. 標準件齊全（`AGENTS.md`／`handovers/`／`BACKLOG.md`／
-   `docs/archive/{rounds,ICEBERG}.md`／`.agents/rules/`〔若為舊制混用 repo 也檢查 `.claude/rules/`〕／`scripts/`）？
+   `docs/archive/rounds.md`／`.agents/rules/`〔若為舊制混用 repo 也檢查 `.claude/rules/`〕／`scripts/`）？
    `AGENTS.md` **要嘛自己寫了收輪／queue／hook／決策四節，要嘛有指到它們本文的路標**——
    **兩者皆可，缺的是「找不到」不是「沒寫在 AGENTS.md 裡」**。
    `handovers/` 裡每份交接單首行都有基準行？

@@ -16,7 +16,7 @@ jobs:
       # checkout 裡只有被追蹤的檔：被 .gitignore 擋掉的標準件在這裡不存在＝紅。
       - run: |
           for f in AGENTS.md BACKLOG.md handovers/README.md docs/archive/rounds.md \
-                   docs/archive/ICEBERG.md .agents/rules/implementation.md \
+                   .agents/rules/implementation.md \
                    scripts/check_docs.py; do
             test -f "$f" || { echo "::error::$f 不在版控（被 .gitignore 擋掉？請檢查 .gitignore 例外）"; exit 1; }
           done

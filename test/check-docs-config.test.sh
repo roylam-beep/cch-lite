@@ -4,6 +4,7 @@
 #   2. CHECK_DOCS_SRC_GLOBS 把 lib/** 也算進「動原始碼就載入」那一桶
 #   3. CHECK_DOCS_HOOK_DIRS 改找別處的 git hook 真身
 #   4. BACKLOG 編號重複 → 紅；日期過期只印 ⚠️，BACKLOG_STALE_DAYS 可改
+#   6. BACKLOG 分「必做／加分」兩節：必做超過提醒門檻只警告、加分超過上限紅；編號 ≥ 檔頭「下一個編號」紅
 set -e
 unset CLAUDE_CONFIG_DIR CHECK_DOCS_SRC_GLOBS CHECK_DOCS_HOOK_DIRS BACKLOG_STALE_DAYS
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
@@ -37,6 +38,19 @@ OUT="$(run)"; echo "$OUT" | grep -q "⚠️  BACKLOG.md L3: $D31" && echo "$OUT"
 BACKLOG_STALE_DAYS=60 run | grep -q "⚠️" && bad "BACKLOG_STALE_DAYS=60 仍警告" || ok "BACKLOG_STALE_DAYS=60 → 不警告"
 rm "$TMP/r/BACKLOG.md"
 
+# ── 6. 必做／加分兩節、下一個編號 ──
+two() {  # $1＝必做幾條 $2＝加分幾條 $3＝下一個編號
+  { printf '# BACKLOG\n\n下一個編號：%s\n\n## 必做\n\n不設上限，提醒門檻 2 條。\n\n| # | 一行 | 日期 |\n|---|---|---|\n' "$3"
+    i=0; while [ $i -lt "$1" ]; do i=$((i+1)); printf '| %s | m | %s |\n' "$i" "$TODAY"; done
+    printf '\n## 加分\n\n上限 2 條。\n\n| # | 一行 | 日期 |\n|---|---|---|\n'
+    j=0; while [ $j -lt "$2" ]; do j=$((j+1)); printf '| %s | n | %s |\n' "$((i+j))" "$TODAY"; done; } > "$TMP/r/BACKLOG.md"
+}
+two 3 1 9; OUT="$(run)"; echo "$OUT" | grep -q "〈必做〉: 3 條 > 提醒門檻 2" && echo "$OUT" | grep -q "CHECK_DOCS OK" \
+  && ok "必做超過提醒門檻 → 只印 ⚠️ 且仍綠" || bad "必做提醒門檻不對：$OUT"
+two 1 3 9; run | grep -q "〈加分〉: 3 條 > 2（檔頭宣告" && ok "加分超過上限 → 紅，標出哪一節" || bad "加分上限沒生效：$(run)"
+two 1 1 2; run | grep -q "編號 2 ≥ 檔頭「下一個編號：2」" && ok "編號 ≥ 下一個編號 → 紅" || bad "下一個編號沒守：$(run)"
+rm "$TMP/r/BACKLOG.md"
+
 # ── 2. src 桶可設定 ──
 mkdir -p "$TMP/r/.claude/rules"
 { printf -- '---\npaths: ["lib/**"]\n---\n'; python3 -c "print('x'*6100)"; } > "$TMP/r/.claude/rules/lib.md"
@@ -53,4 +67,4 @@ git -C "$TMP/r" config core.hooksPath .husky; mkdir -p "$TMP/r/.husky"; cp "$TMP
 OUT="$(CHECK_DOCS_HOOK_DIRS="ops/hooks" run)"; ! echo "$OUT" | grep -q "pre-commit 未安裝" && ! echo "$OUT" | grep -q "不一致" \
   && ok "core.hooksPath=.husky → 去 .husky 找已裝的 hook" || bad "core.hooksPath 沒跟上：$OUT"
 
-[ "$FAIL" -eq 0 ] && echo "CHECK_DOCS_CONFIG OK（11 項全過）" || { echo "CHECK_DOCS_CONFIG FAIL"; exit 1; }
+[ "$FAIL" -eq 0 ] && echo "CHECK_DOCS_CONFIG OK（14 項全過）" || { echo "CHECK_DOCS_CONFIG FAIL"; exit 1; }

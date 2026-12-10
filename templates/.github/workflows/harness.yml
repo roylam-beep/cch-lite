@@ -17,7 +17,7 @@ jobs:
       # 清單每一項都要在 templates/README.md 對照表裡（test/harness-workflow.test.sh 守）。
       - run: |
           for f in CLAUDE.md AGENTS.md BACKLOG.md handovers/README.md docs/archive/rounds.md \
-                   docs/archive/ICEBERG.md .claude/rules/implementation.md .claude/settings.json \
+                   .claude/rules/implementation.md .claude/settings.json \
                    scripts/check_docs.py; do
             test -f "$f" || { echo "::error::$f 不在版控（被 .gitignore 擋掉？用 git add -f 加入）"; exit 1; }
           done

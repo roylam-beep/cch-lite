@@ -39,8 +39,8 @@ gate 不在收輪派：要驗收另叫 `/cc-gate`。
 會被覆寫的檔不揹耐久知識。
 
 **② 收編＋排水。** 兩處各自收斂進 kickoff、`BACKLOG.md`、或第①步的升格：`grep -rnE "狀態：|Status:"` 找仍 open 的支線、
-本輪的範圍外發現（**缺出處的規則候選一律拒絕**）。接著排水：已完成的移除；滿載或超長的**整行**搬 `docs/archive/ICEBERG.md`
-＋一字理由（done／stale／absorbed／deferred），**不改寫**。上限以該 repo `BACKLOG.md` 檔頭為準。
+本輪的範圍外發現（**缺出處的規則候選一律拒絕**）。新項目照 `BACKLOG.md` 檔頭的判準分進「必做」或「加分」。接著排水：做完或不做了的**整行刪掉**，
+commit 訊息寫編號與結果（`#N done`／`drop #N，<理由>`）；必做不准因為多就刪，加分滿了刪最舊的。上限與分節以該 repo `BACKLOG.md` 檔頭為準（還是舊格式就照它檔頭寫的做）。
 
 **③ 寫交接單。** 有 `handovers/` 就寫 `handovers/<session-slug>.md`（一 session 一份，
 同名已存在加 `-2`，不覆寫別人那份）；沒有才退回單點 `HANDOVER.md` 整檔覆寫。
@@ -67,7 +67,7 @@ gate 不在收輪派：要驗收另叫 `/cc-gate`。
 檔頭），其次才下沉歸檔。repo 沒鋪就回報一行「未鋪文件檢查，已跳過」。
 
 回報帶這幾項，不重貼任何檔案內容：判定與最重要一條、實際跑過哪些檢查／哪些沒跑、驗收：跑過／沒跑（`/cc-gate`）、
-「教訓升格：A n／B n／C n｜退格 n」（`rounds.md` 該輪同一行）、「BACKLOG 對帳：-N 進 ICEBERG，餘 M/上限」。
+「教訓升格：A n／B n／C n｜退格 n」（`rounds.md` 該輪同一行）、「BACKLOG 對帳：結案 -N，必做 M 條／加分 K/上限」。
 
 ## 防什麼
 

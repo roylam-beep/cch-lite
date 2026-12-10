@@ -5,8 +5,8 @@
 （per-repo 套用，不 symlink），之後各 repo 的複本可自己**往下**調、互不影響（只降不升）。
 
 六類判定（缺檔一律跳過，不當紅——不是每個 repo 都有每一件）：
-  1. BACKLOG 流量：條數 ≤20（檔頭寫「上限 N 條」或 `max N items` 就以它為準）、一行 ≤120 字（滿載進一出一）、
-     表格編號不重複；列裡的 `YYYY-MM-DD` 早於 `BACKLOG_STALE_DAYS`（預設 30）天只印 ⚠️，不紅。
+  1. BACKLOG 流量：條數 ≤20（檔頭或 `## ` 小節寫「上限 N 條」／`max N items` 就以它為準；「提醒門檻 N 條」只警告）、
+     一行 ≤120 字、表格編號不重複且小於檔頭「下一個編號」；列裡的 `YYYY-MM-DD` 早於 `BACKLOG_STALE_DAYS`（預設 30）天只印 ⚠️，不紅。
   2. 字元水位：AGENTS.md／BACKLOG.md 各有上限，單位是「字元數」不是 byte。
   3. 規則檔預算：`.agents/rules/**` 與 `.claude/rules/**` 總計，以及「動任何 src 檔都會載入」那一桶
      （frontmatter `globs:` 或 `paths:` 含 `src/**`／`**/src/**`）；殘留 `TODO(globs)` 或 `TODO(paths)` 直接紅。
@@ -30,7 +30,7 @@ SRC_GLOBS = RAW_SRC_GLOBS | {f"**/{g.lstrip('*/')}" if not g.startswith("**/") e
 BACKLOG_MAX_ITEMS = 20
 BACKLOG_MAX_LINE = 120
 ADVICE = ("→ 先問「不知道這條的人會在什麼時候踩到」，搬到那個使用點；"
-          "沒有使用點才下沉到 docs/archive/rounds.md／ICEBERG.md。改寫措辭省不到 1%")
+          "沒有使用點才下沉到 docs/archive/rounds.md。改寫措辭省不到 1%")
 
 
 def read(path):
@@ -90,34 +90,53 @@ def check_char_budgets(root, fails):
 
 
 def check_backlog(root, fails):
+    """上限以 BACKLOG.md 自己寫的為準。`## ` 小節各算：「上限 N 條」超過＝紅，「提醒門檻 N 條」超過＝只 ⚠️（必做表不被擠掉）；
+    節內沒寫用檔頭的，再沒有用預設。檔頭「下一個編號：N」在時編號 ≥ N＝紅：結案直接刪行，靠它防重用舊號。"""
     bl = os.path.join(root, "BACKLOG.md")
     if not os.path.exists(bl):
         return
-    text = read(bl)
-    lines = text.splitlines()
-    declared = re.search(r"上限\s*(\d+)\s*條|^[>#\s]*(?:max|limit)\w*\s*:?\s*(\d+)\s*items?\b", text, re.I | re.M)
-    cap = int(declared.group(1) or declared.group(2)) if declared else BACKLOG_MAX_ITEMS
-    items = [(i + 1, l) for i, l in enumerate(lines)
-             if re.match(r"\s*(-|\*|\d+\.)\s", l) or re.match(r"\s*\|\s*\d+\s*\|", l)]
-    if len(items) > cap:
-        src = "檔頭宣告" if declared else "本檔預設"
-        fails.append(f"BACKLOG.md: {len(items)} 條 > {cap}（{src}；滿載進一出一）")
-        print("逐出候選（最早的優先）：")
-        for ln, t in items[: len(items) - cap + 3]:
-            print(f"  L{ln}: {t[:80]}")
+    is_item = lambda l: re.match(r"\s*(-|\*|\d+\.)\s", l) or re.match(r"\s*\|\s*\d+\s*\|", l)
+    hard_re = r"上限\s*(\d+)\s*條|^[>#\s]*(?:max|limit)\w*\s*:?\s*(\d+)\s*items?\b"
+    secs = [["", []]]
+    for i, l in enumerate(read(bl).splitlines()):
+        if l.startswith("## "):
+            secs.append([l[3:].strip(), []])
+        secs[-1][1].append((i + 1, l))
+    prose = lambda rows: "\n".join(l for _, l in rows if not is_item(l))
+    head = prose(secs[0][1])
+    nxt = re.search(r"下一個編號\s*[:：]\s*(\d+)|next\s+id\s*:?\s*(\d+)", head, re.I)
+    nxt = int(nxt.group(1) or nxt.group(2)) if nxt else None
+    items = []
+    for title, rows in secs:
+        mine = [(ln, l) for ln, l in rows if is_item(l)]
+        items += mine
+        if not mine: continue
+        tag = f"〈{title}〉" if title else ""
+        soft = re.search(r"提醒門檻\s*(\d+)\s*條|warn\w*\s*(?:at|above)?\s*:?\s*(\d+)\s*items?\b", prose(rows), re.I)
+        hard = re.search(hard_re, prose(rows), re.I | re.M) or (None if soft else re.search(hard_re, head, re.I | re.M))
+        if soft and len(mine) > int(soft.group(1) or soft.group(2)):
+            print(f"⚠️  BACKLOG.md{tag}: {len(mine)} 條 > 提醒門檻 {soft.group(1) or soft.group(2)}——該排一輪專門清")
+        cap = int(hard.group(1) or hard.group(2)) if hard else (None if soft else BACKLOG_MAX_ITEMS)
+        if cap is not None and len(mine) > cap:
+            fails.append(f"BACKLOG.md{tag}: {len(mine)} 條 > {cap}（{'檔頭宣告' if hard else '本檔預設'}；滿了先刪最舊的一行再加）")
+            print("刪除候選（最早的優先）：")
+            for ln, t in mine[: len(mine) - cap + 3]:
+                print(f"  L{ln}: {t[:80]}")
     stale = datetime.date.today() - datetime.timedelta(days=int(os.environ.get("BACKLOG_STALE_DAYS") or 30))
     first = {}
     for ln, t in items:
         if len(t) > BACKLOG_MAX_LINE:
-            fails.append(f"BACKLOG.md L{ln}: {len(t)} 字 > {BACKLOG_MAX_LINE}（一項一行，細節進 ICEBERG）")
+            fails.append(f"BACKLOG.md L{ln}: {len(t)} 字 > {BACKLOG_MAX_LINE}（一項一行，細節寫進該檔或 commit 訊息）")
         num = re.match(r"\s*\|\s*(\d+)\s*\|", t)
         if num and num.group(1) in first:
             fails.append(f"BACKLOG.md: 編號 {num.group(1)} 重複（L{first[num.group(1)]}、L{ln}）")
         elif num:
             first[num.group(1)] = ln
+        if num and nxt is not None and int(num.group(1)) >= nxt:
+            fails.append(f"BACKLOG.md L{ln}: 編號 {num.group(1)} ≥ 檔頭「下一個編號：{nxt}」——加了新項目要把檔頭往上加")
         d = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", t)
         if d and datetime.date(*map(int, d.groups())) < stale:
-            print(f"⚠️  BACKLOG.md L{ln}: {d.group(0)} 已超過過期天數，收輪搬 ICEBERG（stale）")
+            print(f"⚠️  BACKLOG.md L{ln}: {d.group(0)} 已超過過期天數（必做→排進下一輪；加分→考慮刪掉）")
 
 
 def check_rules_budget(root, fails):
