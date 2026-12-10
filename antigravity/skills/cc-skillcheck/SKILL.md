@@ -12,7 +12,8 @@ description: 審一支 skill 專用（audit／review／審／分析某支 skill 
 
 ```bash
 n=<名稱>
-find . .agents/skills ~/.gemini/config/skills ~/.gemini/config/plugins ~/.gemini/antigravity/builtin/skills ~/.claude/skills ~/.claude/plugins/cache   \( -path "*/$n/SKILL.md" -o -path "*/commands/$n.md" \) -not -path '*/node_modules/*' 2>/dev/null
+find . .agents/skills ~/.gemini/config/skills ~/.gemini/config/plugins ~/.gemini/antigravity/builtin/skills ~/.claude/skills ~/.claude/plugins/cache \
+  \( -path "*/$n/SKILL.md" -o -path "*/commands/$n.md" \) -not -path '*/node_modules/*' 2>/dev/null
 ```
 
 多個結果：當前 repo 裡的優先；其餘是同一支的多個版本就取最新修改或版本號最大的那份；

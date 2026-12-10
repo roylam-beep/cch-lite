@@ -14,3 +14,4 @@ BACKLOG 滿載時整行搬進來，**不改寫**，加一字理由：
 | 21 | `test/test_skills.py` 只掃 `commands/cc-*.md`，`commands/html-explain.md` 不受任何契約檢查 | absorbed | 2026-11-10 |
 | 40 | `tools/check-plugin-sync.sh` 輸出 `$VER｜$WHERE` 被截斷成亂碼，致 `test/plugin-sync.test.sh` 3/8 項失敗，待修 | done | 2026-12-09 |
 | 37 | `antigravity/hooks/guard-bash.mjs` 與 `hooks/guard-bash.mjs` 判斷邏輯重複約 1,100 行，改一邊另一邊不跟；併成一份 | done | 2026-11-28 |
+| 38 | `antigravity/skills/` 從 0.7.18 改寫，已落後 `commands/`（cc-root 差 87 行）；定怎麼跟版 | done | 2026-11-28 |

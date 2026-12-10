@@ -27,6 +27,8 @@ sh test/check-docs-config.test.sh
 echo "── check_docs（Antigravity 版）──"
 python3 antigravity/tools/check_docs.py .
 CHECK_DOCS_PY="$ROOT/antigravity/tools/check_docs.py" sh test/check-docs-config.test.sh
+echo "── Antigravity skill 跟版（只警告）──"
+sh test/antigravity-sync.test.sh
 echo "── test_skills ──"
 python3 test/test_skills.py
 sh test/test-skills-hash.test.sh

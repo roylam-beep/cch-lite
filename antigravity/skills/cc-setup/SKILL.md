@@ -76,8 +76,7 @@ sh ~/.gemini/config/plugins/cch-lite/tools/install-hooks.sh        # git hook（
   ```bash
   # W4.7 標準件不准被 .gitignore 排除
   if git rev-parse --git-dir >/dev/null 2>&1; then
-    add() { for l in "$@"; do printf '%s
-' "$l" >> .gitignore; echo "+ .gitignore: $l"; done; }
+    add() { for l in "$@"; do printf '%s\n' "$l" >> .gitignore; echo "+ .gitignore: $l"; done; }
     FILES="AGENTS.md BACKLOG.md handovers/README.md docs/archive/rounds.md docs/archive/ICEBERG.md .agents/rules/implementation.md scripts/check_docs.py .github/workflows/harness.yml"
     for p in $FILES; do
       [ -e "$p" ] && git check-ignore -q "$p" || continue
