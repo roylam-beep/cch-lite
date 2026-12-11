@@ -62,8 +62,6 @@
 //   · `CC_GUARD_BASH_DISPOSABLE`：追加可重生目錄名（例 `obj,.build,Pods`），內建清單不因此縮小。
 //
 // **解析失敗一律放行（fail open）**：壞掉時最糟是「攔不到」，而不是「所有 Bash 呼叫都死」。
-//
-// 純函式 classifyCommand 對外 export，由 test/guard-bash.test.mjs 直接測。
 
 import { posix } from 'node:path';
 
@@ -74,7 +72,7 @@ const parseList = (value) => String(value ?? '').split(',').map((s) => s.trim())
 export const SCRATCHPAD_PREFIXES = ['/private/tmp/claude-', '/tmp/claude-'];
 
 /** 路徑裡有一層**剛好**叫這個名字也算暫存區。`scratchpad-notes` 不算——比整層，不比子字串。 */
-export const SCRATCHPAD_DIRNAME = 'scratchpad';
+const SCRATCHPAD_DIRNAME = 'scratchpad';
 
 /**
  * rm -rf 可放行的第二類：**可重生目錄**。刪掉它們損失的是機器產物，
@@ -82,7 +80,7 @@ export const SCRATCHPAD_DIRNAME = 'scratchpad';
  * 沒保護到任何東西。比對路徑裡的**任一層**（所以 `dist/*`、
  * `node_modules/.cache` 也算），不是只比最後一層。
  */
-export const DISPOSABLE_NAMES = new Set([
+const DISPOSABLE_NAMES = new Set([
   'node_modules', 'dist', 'build', 'out', 'coverage',
   '.next', '.nuxt', '.turbo', '.cache', '.parcel-cache', '.svelte-kit',
   '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache',
@@ -96,7 +94,7 @@ const TMP_SEGMENT = /^\.?(tmp|temp)([-_.].*)?$/i;
  * `ssh` 那頭的 `rm -rf` 可放行的層名：DISPOSABLE_NAMES 的子集。拿掉 build／dist／out／target／venv／coverage／.venv／.gradle——
  * 伺服器上這些常是正在上線的目錄，不是長得回來的產物。
  */
-export const REMOTE_DISPOSABLE_NAMES = new Set([
+const REMOTE_DISPOSABLE_NAMES = new Set([
   'node_modules', '.cache', '__pycache__', '.pytest_cache', '.next', '.nuxt', '.turbo',
   '.parcel-cache', '.svelte-kit', '.mypy_cache', '.ruff_cache', '.tox',
 ]);
@@ -377,7 +375,7 @@ const DECLARES = new Set(['export', 'local', 'declare', 'typeset', 'readonly']);
  * valued ＝「值寫在下一個字」的選項（`sudo -u root`、`xargs -n 1`），要連值一起跳；
  * positional ＝選項之後還要跳幾個字（`timeout 5 rm …` 的 5）。
  */
-export const WRAPPERS = {
+const WRAPPERS = {
   sudo: { valued: ['-u', '-g', '-h', '-p', '-U', '-C', '-D', '-R', '-T', '-r', '-t', '--user', '--group', '--host', '--prompt', '--chdir', '--chroot'] },
   doas: { valued: ['-u', '-C'] },
   env: { valued: ['-u', '-C', '-P', '-S', '--unset', '--chdir'] },
@@ -571,7 +569,7 @@ const COMMIT_VALUED = new Set([
  * 拆出 git 的子命令與它後面的參數。`git -C <path> commit`／`git -c k=v commit` 的前置旗標會吃掉
  * 下一個字，不跳過的話會把路徑當成子命令。回 null＝這段不是 git 指令（git 沒排在指令位置）。
  */
-export function gitParts(words) {
+function gitParts(words) {
   if (baseName(words[0]) !== 'git') return null;
   for (let k = 1; k < words.length; k += 1) {
     const t = words[k];
@@ -671,17 +669,13 @@ export function disposableTarget(arg, extra = [], vars = null, remote = false, s
 }
 
 /**
- * 這個指令是不是遞迴的 `rm`；是就回它要刪的目標（可能是空陣列），不是回 null。
- * requireForce＝true（預設，ssh 那頭與 resolveRmTargets 用）：r 與 f 都要有才算；
+ * 這個指令是不是遞迴的 `rm`；是就回 `{ force, targets }`（targets 可能是空陣列；force 給確認框寫
+ * `rm -r` 還是 `rm -rf`），不是回 null。
+ * requireForce＝true（ssh 那頭）：r 與 f 都要有才算；
  * false（本機）：有 r 就算——`rm -r` 沒帶 f 一樣整個資料夾刪掉，f 只是不問唯讀檔。
  * 旗標放在變數裡（`F=-rf; rm $F x`）：代得出來、每個可能的值都是 `-` 開頭的，就攤開當旗標判；
  * 好幾個可能的值取聯集——只要有一個可能是 `-rf` 就算。代不出來的照舊當路徑。
  */
-function rmTargets(words, vars = null, requireForce = true) {
-  return rmParse(words, vars, requireForce)?.targets ?? null;
-}
-
-/** rmTargets 的本體，多回旗標（確認框要寫 `rm -r` 還是 `rm -rf`，旗標可能在變數裡）。 */
 function rmParse(words, vars, requireForce) {
   if (baseName(words[0]) !== 'rm') return null;
   const rest = words.slice(1).flatMap((w) => {
@@ -877,9 +871,7 @@ function classifyWords(words, inputs, opts, state) {
     if (hit) return hit;
   }
 
-  // 7b. 整包丟掉未提交改動：`git restore .`／`git checkout .`／`git checkout -- .`／`git checkout -f`。
-  // 效果跟 `git reset --hard` 一樣（工作區改動沒進過 git，救不回來）。**放行**單檔（`git restore -- <檔>`）
-  // 與只 unstage 的 `git restore --staged .`。
+  // 7b. 整包丟掉未提交改動（見檔頭）。
   if ((sub === 'restore' && restoresWholeTree(args)) || (sub === 'checkout' && checkoutDiscards(args))) {
     const hit = block('discard', {
       rule: `git ${sub}（整個工作區）`,
@@ -889,8 +881,7 @@ function classifyWords(words, inputs, opts, state) {
     if (hit) return hit;
   }
 
-  // 7c. 刪 stash：`git stash drop`／`git stash clear`。stash 裡是還沒 commit 的改動，刪了沒有正常管道找回。
-  // **放行**同一條指令裡前面已經 `git stash apply` 過的 drop——那等於 `git stash pop`，內容已經套回工作區。
+  // 7c. 刪 stash（見檔頭）。前面已 apply 過的 drop 等於 `git stash pop`，內容已套回工作區。
   if (sub === 'stash' && (args[0] === 'apply' || args[0] === 'pop') && state.seen) state.seen.stashApplied = true;
   if (sub === 'stash' && (args[0] === 'clear' || (args[0] === 'drop' && !state.seen?.stashApplied))) {
     const hit = block('stash-drop', {
@@ -901,8 +892,7 @@ function classifyWords(words, inputs, opts, state) {
     if (hit) return hit;
   }
 
-  // 8. 遞迴刪除：rm -rf（本機 `rm -r` 沒帶 f 也算）與 `find … -delete`／`-exec rm`。
-  // 暫存區與可重生目錄放行；ssh 那頭改用 remoteDisposablePath 那套，而且照舊只認 r＋f。
+  // 8. 遞迴刪除（見檔頭）。
   const rm = rmParse(words, state.vars, opts.remote === true);
   const targets = rm?.targets ?? findDeleteTargets(words);
   const deleteRule = rm ? (rm.force ? 'rm -rf' : 'rm -r') : 'find -delete';
@@ -924,9 +914,7 @@ function classifyWords(words, inputs, opts, state) {
     }
   }
 
-  // 8b. shell 從標準輸入讀程式：`curl … | sh`、`cat x | bash -s`、`bash < x.sh`。內容這裡看不到，
-  // 而 `curl | sh` 就是下載網路上的程式直接跑。沒有 `-c`、沒有腳本檔參數（或參數是 `-`、帶 `-s`）、
-  // 也沒有 heredoc（heredoc 內文下面第 9 類會拆開判）才算。**ssh 那頭不判**（`ssh h bash -s` 檔頭列為不涵蓋）。
+  // 8b. shell 從標準輸入讀程式（見檔頭）。有 heredoc 的不算：內文下面第 9 類會拆開判。
   if (SHELLS.has(head) && opts.remote !== true && !inputs.length) {
     const rest = words.slice(1);
     const hasScriptFlag = rest.some((t) => /^-[A-Za-z]*c[A-Za-z]*$/.test(t));
@@ -1015,18 +1003,6 @@ export function classifyCommand(command, opts = {}, depth = 0) {
   if (typeof command !== 'string') return null;
   const seen = { stashApplied: false }; // 同一條指令裡前面出現過的事（`git stash apply … && git stash drop`）
   return walkCommands(command, (words, inputs, vars) => classifyWords(words, inputs, opts, { vars, depth, seen }));
-}
-
-/**
- * 給測試與比對工具用：列出這條指令（最外面那一層）每個 `rm -rf` 目標代入變數後所有可能的路徑。
- * paths 是 null＝有變數代不出來。
- */
-export function resolveRmTargets(command) {
-  const found = [];
-  walkCommands(String(command ?? ''), (words, _inputs, vars) => {
-    for (const target of rmTargets(words, vars) ?? []) found.push({ target, paths: expansions(target, vars, true) });
-  });
-  return found;
 }
 
 /**

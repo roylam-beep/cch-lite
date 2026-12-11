@@ -15,8 +15,6 @@ import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { classifyToolInput, configFromEnv } from './guard-bash-core.mjs';
 
-export * from './guard-bash-core.mjs';
-
 /**
  * 放行時印的答案。Antigravity 的 PreToolUse 規定 `decision` 必填，印 `{}` 會被當成拒絕
  * （錯誤訊息 `tool call denied by pre-tool hook: `，理由是空的），所有 run_command 都跑不了。

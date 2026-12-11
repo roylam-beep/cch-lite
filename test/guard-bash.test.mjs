@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 
-import { classifyCommand, classifyToolInput, stripHeredocs, SCRATCHPAD_PREFIXES } from "../hooks/guard-bash.mjs";
+import { classifyCommand, classifyToolInput, stripHeredocs, SCRATCHPAD_PREFIXES } from "../hooks/guard-bash-core.mjs";
 
 const SCRATCH = "/private/tmp/claude-501/proj/session/scratchpad";
 
@@ -262,7 +262,7 @@ test("classifyToolInput：逐段規則優先，空輸入放行", () => {
   assert.equal(classifyToolInput(undefined), null);
 });
 
-import { configFromEnv } from "../hooks/guard-bash.mjs";
+import { configFromEnv } from "../hooks/guard-bash-core.mjs";
 test("沒設任何環境變數＝預設行為（opts 全空）", () => {
   const o = configFromEnv({});
   assert.equal(o.allow.size, 0);
@@ -298,7 +298,7 @@ test("CC_GUARD_BASH_DISPOSABLE 追加可重生目錄，規則同內建（絕對�
 });
 
 
-import { classifyRemoteWrite } from "../hooks/guard-bash.mjs";
+import { classifyRemoteWrite } from "../hooks/guard-bash-core.mjs";
 
 test("遠端寫入：rsync 推上遠端、ssh 跟整批改寫資料庫、wp 遠端寫入 → ask（2026-10-26 加）", () => {
   // 出處：docs/reviews/2026-10-21-blog-audit-session-postmortem.md，auto mode 直接放行這幾種。
@@ -367,9 +367,8 @@ test("端對端：命中一律 stdout 印 permissionDecision ask、exit 0；放�
 
 // ───────── 2026-11-11：照 shell 的讀法拆指令（之前用空白切字，下面每一條都漏或誤攔） ─────────
 
-import { parseShell, disposableTarget, resolveRmTargets } from "../hooks/guard-bash.mjs";
+import { parseShell, disposableTarget } from "../hooks/guard-bash-core.mjs";
 
-const HOME_ENV = configFromEnv({ HOME: "/Users/me" });
 
 test("外包指令帶自己的選項、路徑寫法、設變數開頭：rm 還是排在指令位置", () => {
   for (const cmd of [
@@ -554,7 +553,7 @@ test("暫存區比整層名字與開頭，不比子字串；先解掉 .. 再比"
     "rm -rf /var/tmp/claude-x",
     "rm -rf /tmp/claudex",
   ]) {
-    assert.equal(classifyCommand(cmd, HOME_ENV)?.key, "rm", `未擋：${cmd}`);
+    assert.equal(classifyCommand(cmd)?.key, "rm", `未擋：${cmd}`);
   }
   for (const cmd of [
     `rm -rf ${SCRATCH}/a/../b`,
@@ -563,7 +562,7 @@ test("暫存區比整層名字與開頭，不比子字串；先解掉 .. 再比"
     "rm -rf /work/scratchpad/out",
     "rm -rf scratchpad/out",
   ]) {
-    assert.equal(classifyCommand(cmd, HOME_ENV), null, `誤擋：${cmd}`);
+    assert.equal(classifyCommand(cmd), null, `誤擋：${cmd}`);
   }
   assert.equal(disposableTarget("node_modules/../src"), false, "解掉 .. 之後刪的是 src");
   assert.equal(disposableTarget("./dist/"), true);
@@ -578,7 +577,7 @@ test("路徑裡的變數：代得出來就照代入後的路徑判，代不出�
     `SP=${SCRATCH}; W=$SP/work; rm -rf $W`,
     `D="${SCRATCH}/v1"; rm -rf "$D" && mkdir -p "$D"`,
   ]) {
-    assert.equal(classifyCommand(cmd, HOME_ENV), null, `誤擋：${cmd}`);
+    assert.equal(classifyCommand(cmd), null, `誤擋：${cmd}`);
   }
   for (const cmd of [
     "rm -rf $HOME/Documents/build",          // 環境變數不代，一律問
@@ -593,10 +592,10 @@ test("路徑裡的變數：代得出來就照代入後的路徑判，代不出�
     `S=${SCRATCH} rm -rf $S/x`,               // 這種寫法 S 只給 rm 當環境，$S 代的是舊值
     "for d in a b; do rm -rf $d/node_modules; done",
   ]) {
-    assert.equal(classifyCommand(cmd, HOME_ENV)?.key, "rm", `未擋：${cmd}`);
+    assert.equal(classifyCommand(cmd)?.key, "rm", `未擋：${cmd}`);
   }
   assert.ok(classifyCommand("rm -rf $UNKNOWN/build").why.includes("代不出來"), "確認框要講是變數代不出來");
-  assert.equal(classifyCommand("rm -rf ~/Documents/build", HOME_ENV)?.key, "rm");
+  assert.equal(classifyCommand("rm -rf ~/Documents/build")?.key, "rm");
 });
 
 test("ssh 那頭的指令照同一套規則再判一次", () => {
@@ -765,11 +764,6 @@ test("變數寫死之後又被改掉：不能拿舊值放行", () => {
   ]) {
     assert.equal(classifyCommand(cmd), null, `誤擋：${cmd}`);
   }
-  assert.deepEqual(resolveRmTargets(`S=${SCRATCH}; rm -rf "$S/a" docs`), [
-    { target: "$S/a", paths: [`${SCRATCH}/a`] },
-    { target: "docs", paths: ["docs"] },
-  ]);
-  assert.equal(resolveRmTargets("rm -rf $NOPE/x")[0].paths, null);
 });
 
 test("拆不動的怪輸入不丟例外、不卡死", () => {

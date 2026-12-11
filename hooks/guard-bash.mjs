@@ -11,8 +11,6 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { classifyToolInput, configFromEnv } from './guard-bash-core.mjs';
 
-export * from './guard-bash-core.mjs';
-
 async function readStdin() {
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
@@ -20,8 +18,7 @@ async function readStdin() {
 }
 
 async function main() {
-  // 逃生門，見 guard-bash-core.mjs 檔頭。**只認 hook 進程自己的環境變數**——agent 在 Bash 指令前面塞
-  // `CC_GUARD_BASH=off …` 沒有用，那是它自己那個子 shell 的環境，這支進程讀不到。
+  // 逃生門，見 guard-bash-core.mjs 檔頭。
   if (process.env.CC_GUARD_BASH === 'off') return 0;
 
   let hit;
