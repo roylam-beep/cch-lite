@@ -80,7 +80,7 @@
   **取代**：每支 command 寫 `## 防什麼`（`test/test_skills.py` 守）；去留見下一條。
 - **2026-10-04**｜**拆掉「退役訊號」**，使用者定案：`commands/cc-*.md`、`tools/`、`test/test_skills.py`、`templates/README.md` 檔頭的退役訊號一律刪，
   README 規矩 2 只留 `## 防什麼`。
-  理由：首次照字面判就誤觸——`/cc-dispatch` 與驗收的訊號數本 repo 沒用派工器的 change，唯一真派的 `另一個 repo` 兩樣都有。
+  理由：首次照字面判就誤觸——`/cc-dispatch` 與驗收的訊號數本 repo 沒用派工器的 change，唯一真派的另一個 repo 兩樣都有。
   去留改由 `/cc-audit` 審肥肉，不再預寫觸發條件；2026-10-16 起由 `/cc-close` 每輪派（見〈skill 家族成員〉）。
 - **2026-09-03**｜`~/.claude/settings.json` **不每輪重插** `UserPromptSubmit` echo（官方指引：每輪重插是舊模型的 retention crutch）。
   原訂 09-10 的 A/B 判定沒做，至今沒加回。**翻案條件**：冰山憲法遵守度明顯變差。
@@ -227,19 +227,17 @@
 ## memory 寫入規則
 
 - **2026-09-03**｜`~/.claude/CLAUDE.md`「帳號層寫入邊界」節加兩條 memory 內容規則
-  （使用者當輪核准，commit 在 `帳號層設定 repo` repo）：①repo 已有 SSOT 的事實
+  （使用者當輪核准，commit 在帳號層設定 repo）：①repo 已有 SSOT 的事實
   （`registry.json`／`docs/ops-facts.md`／`docs/decisions.md`／專案 rules）不進 memory，
   只留一行指標；②每條 `type: feedback` 帶一行 `失效條件：<可判定的條件>`，條件成立時
   下次 `consolidate-memory` 直接刪、不留「已失效」註記。
   官方事實修正：memory **索引有硬上限**（每 session 只載入 `MEMORY.md` 前 200 行或 25 KB），
   內容檔沒有上限；所以問題不是總量而是重複與失效。
   **死法**：兩條規則上線後 memory 仍每月新增 >5 條重複 → 規則無效，改用 hook 擋寫入路徑。
-- **2026-09-03**｜`另一個專案` 的 memory 照這兩條整理過一次：
-  **20 條 → 7 條**，`MEMORY.md` 3,930 → 2,030 字元。動作四類：3 條 Ads 紀律合併成
-  `某條 memory`；`某條 memory` 搬進該 repo
-  `docs/ops-facts.md`〈部署（Render）〉；`某條 memory` 的 repo-safe 部分
-  2026-09-01 已在〈live 壓測鏈路〉故刪除原條（只把「證據範圍界線」併進 Ads 紀律第 4 節）；
-  `polish-phase-propose-first` 已失效（2026-08-31 進入直接做模式）故刪。
+- **2026-09-03**｜另一個專案 repo 的 memory 照這兩條整理過一次：
+  **20 條 → 7 條**，`MEMORY.md` 3,930 → 2,030 字元。動作四類：3 條同主題紀律合併成一條；
+  1 條部署事實搬進該 repo 的 `docs/ops-facts.md`；1 條已被該 repo 文件涵蓋故刪；
+  1 條已失效（2026-08-31 進入直接做模式）故刪。
   另有 **7 條 harness 治理類搬到本 repo 的 memory**（原本躺在那邊只因當時 harness 工作在那做）。
   實例佐證規則①：原 `account-layer-write-permission-split` 抄了一份路徑清單，且已與
   CLAUDE.md 走針（它寫 `commands/`／`output-styles/` 可寫，CLAUDE.md 寫的是未經核准不得改）。
@@ -374,7 +372,7 @@
 - **2026-10-03**｜**cloud 全新 repo 取得 cc-* 的路：repo 改 public＋cloud 環境 Setup script 安裝**，不靠各 repo 自己宣告。
   Setup script（環境 `ccharness`）：`claude plugin marketplace add roylam-beep/cc-harness`、`claude plugin install cc-harness@cc-harness`，
   各加 `|| true`、外包 `command -v claude`、結尾 `exit 0`；Network 要放行 `github.com`。三條實測：
-  ①全新 repo `全新測試 repo`（無任何 cc-harness 內容）開場即有 `cc-harness:*`，`/cc-harness:cc-harness` 跑完開 第一個 issue；
+  ①全新測試 repo（無任何 cc-harness 內容）開場即有 `cc-harness:*`，`/cc-harness:cc-harness` 跑完開了第一個 issue；
   ②session **中途** `claude plugin install` 回成功，但 Skill 呼叫得 `Unknown skill`——清單開場固定，只能在開場前裝；
   ③沒掛進該 session 的 private repo，git 讀不到（`could not read Username`）——所以 private 時全新 repo 拿不到 plugin，2026-09-27 改 public。
   公開前掃全歷史 53 commit：憑證／帳號 ID／客戶名 0；現行檔本機路徑已清，歷史不改寫。BACKLOG 11 結案。
@@ -406,7 +404,7 @@
   依據：11-21 清 BACKLOG 10 條是臨場拼的（拿 `/cc-root`〈審查〉硬套分組、手寫 3 段 Agent prompt、使用者明說才跑 `/code-review`）。
   `/cc-root` 追根（3 個提案＋1 個反方）四個候選：①只用平台原生（plan mode＋Agent＋`/code-review`）——死：3.AGENT 有 commit 的 98 份逐字稿只有 1 份跑過 `/code-review`，審查不會自己發生；
   ②給 `/rr-dispatcher:cc-dispatch` 加本機模式——死：它用「檔案不交集」當分組依據，當天 #22、#33 都被拆到兩批（debe475／968db99、f13dfad／968db99），且模型從沒自己叫過 cc-dispatch；
-  ③記成 memory——死：另一個專案 的 `dispatch-then-gate` memory 之後 23 次派工只照做 1 次（已刪）；④新 skill——唯一沒被推翻（待驗）。
+  ③記成 memory——死：另一個專案的 `dispatch-then-gate` memory 之後 23 次派工只照做 1 次（已刪）；④新 skill——唯一沒被推翻（待驗）。
   做法：靠使用者手打觸發（cc-gate 手打 15 次、模型自叫 7 次）；審查寫成不能跳的固定步驟；分組先按根因、再用檔案不交集切批，兩者不混為一談。
   `templates/AGENTS.md` 加一句入口。**未驗**：要重開 session 實際跑一次。
   **翻案條件**：跑過 `/cc-batch` 的 session 裡，commit 前沒跑 `/code-review` 的達 2 次 → 審查步驟擋不住，重議（逐字稿可查：`grep -l cc-batch … | xargs grep -L '"skill":"code-review"'`）；
@@ -516,13 +514,13 @@
 - **2026-10-16**｜**`/cc-gate` 由 agent 自派**〔2026-10-18 起作廢，改掛 push 前〕：改了 `src/**` 要說完成前，派 Opus 子 agent 驗，只回報、不寫檔，缺陷當場修、最多兩輪。
   觸發寫在 skill 的 description（常駐清單），不另寫進 `templates/AGENTS.md`——Cursor 執行者叫不到 skill，寫了只是重複。
   理由：帳號層 Direct Mode 是預設，多數改動不經 `/cc-close`，收輪派 gate 管不到；使用者定案「沒 gate 沒審一定出事」。
-  `/cc-harness doctor` 報舊的「使用者叫才跑」句（本機只有 `另一個專案` 的 `AGENTS.md` 有）。
+  `/cc-harness doctor` 報舊的「使用者叫才跑」句（本機只有另一個專案的 `AGENTS.md` 有）。
   **翻案條件**：自派 gate 連續 5 次「passes with nothing to fix」且沒有一次抓到缺陷 → 成本不值得，改回收輪才派。
 - **2026-10-18**｜**收輪只認 `/cc-close`、不再派 gate；gate 改掛 `git push` 前，由 `hooks/guard-bash.mjs` 第十類擋**，使用者定案（`/cc-root`＋`/cc-grill`）。
   取代 10-16 兩條的 gate 半（收輪派 gate、`/cc-gate` 靠 agent 記得自派）；audit 半不動。
   做法：要推的 commit 動到程式檔（副檔名非 `.md`／`.mdx`／`.txt`，同當時 cc-watch 的 `isCodePath`）且 HEAD 在 `.git/harness-gate` 沒有 `pass`／`skip` 紀錄就擋；
   `skip` 要使用者當輪明說；紀錄是 agent 自己寫，擋的是「不經過 gate 的 push」，不是防偽。
-  同批：收輪程序單一來源是 `/cc-close`，repo 的 `docs/round.md`、`AGENTS.md` 收輪節不讀（`另一個專案` 的 `round.md` 與它多出的兩條規則作廢）；
+  同批：收輪程序單一來源是 `/cc-close`，repo 的 `docs/round.md`、`AGENTS.md` 收輪節不讀（另一個專案的 `round.md` 與它多出的兩條規則作廢）；
   統計欄拿掉 `gate 缺陷 c`（取代 09-24 那句）、`PR 合併 a／退回 b` 只在有 `runs.md` 時數；回報拿掉 gate 判定與 meta／產品比。
 - **2026-10-20**｜**push 前 gate（guard-bash 第十類）與 `guard-userlevel` 整個移除**〔作廢上一條的 gate 掛 push 前〕，使用者定案。
   理由：每次 push 等 review 十幾二十分鐘；guard-userlevel 做 MCP 時讀 `~/.claude.json` 也一直跳窗，一晚零進度。
