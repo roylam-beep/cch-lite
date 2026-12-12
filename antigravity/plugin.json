@@ -1,7 +1,7 @@
 {
   "name": "cch-lite",
   "displayName": "cch-lite (Antigravity)",
-  "version": "0.7.32-agy.1",
+  "version": "0.7.33-agy.1",
   "description": "Antigravity 輕量開發治理層：cc-* skill 家族、攔截不可逆指令的 run_command hook、唯讀審查子 agent、文件閘與 repo 骨架安裝器。",
   "author": {
     "name": "roylam-beep"

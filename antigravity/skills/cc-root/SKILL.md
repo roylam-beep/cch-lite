@@ -1,14 +1,14 @@
 ---
 name: cc-root
-description: 追一個 bug／症狀／修法提案的根因，逼出不同層次的修法。對象是一份計畫或規則檔（audit／review／審／檢討）時改走審查：讀本文、查實際用法、逐處給改法，不派子 agent。審一支 skill 用 /cc-skillcheck。唯讀，不實作。EN: root cause, why does this keep breaking, review a plan or rule file
+description: 追一個 bug／症狀／修法提案的根因，逼出不同層次的修法。對象是一份計畫或規則檔（audit／review／審／檢討）時改走審查：讀本文、查實際用法、逐處給改法，不派子 agent。審一支或一批 skill 用 /cc-skillcheck。唯讀，不實作。EN: root cause, why does this keep breaking, review a plan or rule file
 ---
 
 追根使用者指定的對象（bug、症狀、修法提案，或要審的計畫／規則檔；沒指定就追本次對話中最近一個尚未拍板的修法）。
 
 ## 先判是哪一種：看使用者要求字面，不猜
 
-- **點名一支 skill**（名稱、`SKILL.md`、`commands/*.md`，或「這 skill」）＝不在這裡做。
-  回一句「審 skill 用 `/cc-skillcheck <名稱>`」然後停。
+- **點名一支或一批 skill**（「全 repo 的 skill」也算；名稱、`SKILL.md`、`commands/*.md`，或「這 skill」）＝不在這裡做。
+  回一句「審 skill 用 `/cc-skillcheck <名稱>`，一批用 `/cc-skillcheck all`」然後停。
 - **點名一份計畫或規則檔**（給了路徑，或說「這份計畫／plan／規則／憲法」），而且動詞是
   audit／review／審／分析／檢討＝走〈審查〉，**不派任何子 agent**。
 - **其餘**（bug、症狀、修法提案、沒點名對象、留空）＝走〈流程〉追根。
