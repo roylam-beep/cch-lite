@@ -882,8 +882,13 @@ function classifyWords(words, inputs, opts, state) {
   }
 
   // 7c. 刪 stash（見檔頭）。前面已 apply 過的 drop 等於 `git stash pop`，內容已套回工作區。
-  if (sub === 'stash' && (args[0] === 'apply' || args[0] === 'pop') && state.seen) state.seen.stashApplied = true;
-  if (sub === 'stash' && (args[0] === 'clear' || (args[0] === 'drop' && !state.seen?.stashApplied))) {
+  // 一次 apply 只抵一次 drop（`apply && drop && drop` 第二個 drop 刪的是另一份沒套回的）；
+  // `pop` 不算：pop 已經把那份移掉，後面的 drop 刪的是下一份。
+  // 刻意不比對 apply 與 drop 指的是不是同一份：真實指令有 `apply $SHA && drop stash@{0}`，比對會誤擋。
+  let stashCovered = false;
+  if (sub === 'stash' && args[0] === 'drop' && state.seen?.stashApplied) { stashCovered = true; state.seen.stashApplied = false; }
+  if (sub === 'stash' && args[0] === 'apply' && state.seen) state.seen.stashApplied = true;
+  if (sub === 'stash' && (args[0] === 'clear' || (args[0] === 'drop' && !stashCovered))) {
     const hit = block('stash-drop', {
       rule: `git stash ${args[0]}`,
       why: 'stash 裡是沒 commit 的改動，刪掉之後只剩 `git fsck` 撈懸空物件這條路，實務上等於救不回來。',

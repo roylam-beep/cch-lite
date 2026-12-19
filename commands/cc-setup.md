@@ -59,8 +59,9 @@ sh "${CLAUDE_PLUGIN_ROOT}/tools/install-hooks.sh"        # git hook（非 git re
   `gh pr merge` 都繞得過）。`.github/workflows/harness.yml` 照表複製；它要**已在 remote 預設分支上**
   （`gh api repos/{owner}/{repo}/contents/.github/workflows/harness.yml` 有回應）才進下一步，
   否則收尾明列「workflow 合進預設分支後重跑 /cch-lite:cc-setup 建 ruleset」。已在 → 查
-  `gh api repos/{owner}/{repo}/rules/branches/<預設分支> --jq '[.[].type]'`，沒有
-  `required_status_checks` → **問使用者一次**（長期改 GitHub 設定、每個 repo 各問）。同意才建：
+  `gh api repos/{owner}/{repo}/rules/branches/<預設分支> --jq '[.[] | select(.type=="required_status_checks") | .parameters.required_status_checks[].context]'`
+  （這支 API 只回套用在該分支上的規則），清單裡沒有 `harness-gate` → **問使用者一次**（長期改 GitHub 設定、每個 repo 各問）。
+  只看有沒有 `required_status_checks` 不夠：別的 ruleset 可能只要求 lint／build，`harness-gate` 照樣沒人擋。同意才建：
 
   ```bash
   gh api -X POST repos/{owner}/{repo}/rulesets --input - <<'JSON'
@@ -128,7 +129,7 @@ sh "${CLAUDE_PLUGIN_ROOT}/tools/install-hooks.sh"        # git hook（非 git re
 3. `python3 scripts/check_docs.py "$(pwd)"` 綠？缺檔判定見 W4.2。
    判定類別以 `${CLAUDE_PLUGIN_ROOT}/tools/check_docs.py` 檔頭為準，複製進來的那支缺哪一類就列出來——
    缺的那類等於那道防線在本 repo 不存在。
-   W4.5 那兩條 `gh api`：workflow 在預設分支上、ruleset 有 `required_status_checks`？
+   W4.5 那兩條 `gh api`：workflow 在預設分支上、預設分支的必要檢查清單裡有 `harness-gate`？
    缺＝紅，但只回報，**第二段不建 ruleset**（建要走 W4.5 的同意）；沒有 `gh`＝「無法驗」，不當綠。
 4. 歪的是規則本身（不是檔案漂移）→ 明說「這要改設計」，不硬修。
 5. 標準件沒被 `.gitignore` 排除（W4.7 那串 `git check-ignore -q`）？命中＝紅；`doctor` 只回報，不補 `!`。

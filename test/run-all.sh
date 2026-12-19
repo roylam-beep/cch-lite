@@ -1,6 +1,6 @@
 #!/bin/sh
 # 本 repo 的快閘（commit 前跑這支）。任何一項紅就整支紅。
-# 內容：plugin manifest 嚴格驗證、安裝複本同步檢查（含它自己的測試）、文件／死指標閘（含英文別名與可設定清單）、skill 契約、pre-commit、guard-bash 的單元測試。
+# 內容：plugin manifest 嚴格驗證、安裝檢查兩支工具的測試（實際比對本機安裝改到 test/check-installed.sh，發布後跑）、文件／死指標閘（含英文別名與可設定清單）、skill 契約、pre-commit、guard-bash 的單元測試。
 set -e
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$ROOT"
@@ -12,10 +12,12 @@ if command -v claude >/dev/null 2>&1; then
 else
   echo "PLUGIN_VALIDATE 跳過（沒有 claude 指令，CI 本來就沒有）"
 fi
-echo "── plugin loads ──"
-sh tools/check-plugin-loads.sh
-echo "── plugin sync ──"
-sh tools/check-plugin-sync.sh
+# 本機裝的那份是否載入、是否跟上 repo（tools/check-plugin-loads.sh、check-plugin-sync.sh）不在這裡跑：
+# 改了 hooks/ 還沒 push 時它必紅（兩層都從 GitHub 裝，push 後才 update 得到），會把後面的測試整包卡掉。
+# 發布後跑 `sh test/check-installed.sh`（README「改了 hook 要 bump」）。這裡只跑那兩支工具自己的測試。
+echo "── plugin loads／sync 工具測試 ──"
+out=$(sh test/plugin-loads.test.sh 2>&1) || { echo "$out"; exit 1; }
+echo "$out" | tail -1
 out=$(sh test/plugin-sync.test.sh 2>&1) || { echo "$out"; exit 1; }
 echo "$out" | tail -1
 echo "── shell 變數緊貼全形字 ──"

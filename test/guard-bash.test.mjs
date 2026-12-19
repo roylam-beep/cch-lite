@@ -837,10 +837,13 @@ test("重跑真實指令找到的誤擋：command -v、find 只刪空目錄或�
     "find skills -name .DS_Store -delete", "find skills -type d -empty -delete",
     "find . -name __pycache__ -prune -exec rm -rf {} +", "find . -name '*.pyc' -delete",
     "SHA=abc; git stash apply -q $SHA && git stash drop -q stash@{0}",
+    "git stash apply && git stash drop", "git stash apply && git stash drop && git stash apply && git stash drop",
   ]) {
     assert.equal(classifyCommand(cmd), null, `誤擋：${cmd}`);
   }
-  for (const cmd of ["find . -name '*.ts' -delete", "find . -name __pycache__ -o -name '*.md' -delete", "git stash drop && git stash apply"]) {
+  for (const cmd of ["find . -name '*.ts' -delete", "find . -name __pycache__ -o -name '*.md' -delete", "git stash drop && git stash apply",
+    // 2026-12-19 外部審查實測漏攔：pop 之後的 drop 刪的是下一份；一次 apply 只抵一次 drop
+    "git stash pop && git stash drop", "git stash apply && git stash drop && git stash drop"]) {
     assert.ok(classifyCommand(cmd), `未擋：${cmd}`);
   }
 });

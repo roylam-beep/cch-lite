@@ -23,14 +23,15 @@ tools/check_docs.py             文件水位與死指標六類判定（pre-commi
 tools/install-hooks.sh          把 templates/hooks/ 裝進當前 repo 的 .git/hooks/
 tools/check-plugin-loads.sh     plugin 真的載入了嗎（validate 驗不出載入期錯誤）
 tools/check-plugin-sync.sh      跑著的 hook 是不是當前版本
-test/run-all.sh                 本 repo 的整包閘
+test/run-all.sh                 本 repo 的整包閘（只驗 repo 內容）
+test/check-installed.sh         發布後驗本機安裝：載入了、跟 repo 一致
 antigravity/                    Antigravity 版外掛的整包複本（見下方「Antigravity 版」），Claude Code 不讀它
 docs/decisions.md
 ```
 
 ## Antigravity 版
 
-`antigravity/` 是裝在 `~/.gemini/config/plugins/cch-lite/` 那份外掛的版控真身（`0.7.31-agy.1`；2026-11-28 從 0.7.18 原樣匯入，12-10 補到跟主版一致）。
+`antigravity/` 是裝在 `~/.gemini/config/plugins/cch-lite/` 那份外掛的版控真身（目前版本看 `antigravity/plugin.json` 的 `version`，這裡不抄；2026-11-28 從 0.7.18 原樣匯入，12-10 補到跟主版一致）。
 **以 repo 這份為準**：要改就改這裡，再同步過去；直接改安裝的那份，下次同步會被蓋掉。
 
 ```bash
@@ -62,7 +63,8 @@ claude plugin install cch-lite@cch-lite
 ## 怎麼跑
 
 ```bash
-sh test/run-all.sh                                  # 整包閘（push 前）
+sh test/run-all.sh                                  # 整包閘（push 前）；只驗 repo 內容
+sh test/check-installed.sh                          # 發布後（push → plugin update）驗本機裝的那份：載入了、跟 repo 一致
 python3 tools/check_docs.py .                       # 快閘（已裝成 pre-commit）
 sh tools/install-hooks.sh                           # 裝 git hook
 ```
@@ -88,6 +90,7 @@ sh tools/install-hooks.sh                           # 裝 git hook
 帳號層的 marketplace clone 在 `~/.claude/plugins/marketplaces/cch-lite`，`claude plugin list --json` 回報的 `installPath` 是 `~/.claude/plugins/cache/cch-lite/cch-lite/<version>`（2026-12-14 實測 0.7.34）。
 hook 執行時的 `CLAUDE_PLUGIN_ROOT` 是不是就是這個 `installPath`，還沒在 session 裡實測（BACKLOG #36）。
 `sh tools/check-plugin-sync.sh` 照 `installPath` 逐筆比對，哪一層的複本跟 repo 不一致就紅，並印出該跑的那一行。
+它和 `check-plugin-loads.sh` 由 `sh test/check-installed.sh` 一起跑，**發布後**跑；不放進 `run-all.sh`，因為還沒 push 時必紅。
 在本 repo 目錄裡不帶 `--scope` 只會更新專案層那份（`.claude/settings.json` 有啟用），帳號層不會動（實測 2026-11-06）。
 
 **帳號層不要登記本機資料夾**：`~/.claude/settings.json` 的 `extraKnownMarketplaces` 若再寫 cch-lite 的 `directory` 來源，會跟組織管理設定的 GitHub 來源衝突，

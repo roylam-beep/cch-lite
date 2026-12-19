@@ -18,6 +18,22 @@
 
 ## hook 精簡（2026-11-06）
 
+- **2026-12-19**｜**外部審查（astro）6 條修補：stash 放行收窄、載入檢查改讀 JSON、hook 安裝只寫 repo 內、ruleset 要查到 `harness-gate`、README 不抄 Antigravity 版號、安裝檢查移出 `run-all.sh`**，使用者指派。0.7.35／0.7.35-agy.1。
+  - stash：一次 `apply` 只抵一次 `drop`，`pop` 不抵（`pop && drop`、`apply && drop && drop` 原本放行）。
+    **刻意不收**：`apply stash@{1} && drop stash@{0}`（ref 不同）與 `apply ; drop`（不看前一步成敗）——真實指令有
+    `apply $SHA && drop stash@{0}`，比對 ref 會誤擋；解析器也沒帶分隔符號。審查建議「整條例外拿掉」不採：11-25 那次
+    例外就是為了 `apply … && drop` 的誤擋而加。驗證：本機逐字稿 194 條含 stash 的真實指令，新舊兩版要問的都是同 3 條，多問 0。
+  - `check-plugin-loads.sh`：停用會印 OK、`claude` 執行失敗被當成沒裝，兩種都退 0（審查實測）。改讀 `claude plugin list --json`
+    的 `enabled`／`errors`；`@synced` 那筆被蓋掉的複本不算。
+  - `install-hooks.sh`：`core.hooksPath` 指到 repo 外時只回報、退 0，不寫（不擋 `/cc-setup` 其餘步驟；真正的保證點是 CI＋ruleset，見 W4.5）；
+    內容相同但不可執行的補權限。
+  - `run-all.sh` 不再實際比對本機安裝：兩層都從 GitHub 裝之後，改了 `hooks/` 還沒 push 時必紅，把後面測試整包卡掉。
+    改由 `test/check-installed.sh` 發布後跑；`run-all.sh` 留兩支工具的測試。
+  - 審查另提的「精簡 9 支 description」「cc-skillqa 不接 cc-map」「cc-show／cc-explain 移出核心」不採：分別違反 12-10、12-14、
+    09-04／11-11 定案，各條翻案條件都還沒成立。
+  **翻案條件**：stash 收窄後一個 session 裡誤擋 3 次以上 → 恢復 `pop` 抵 `drop`；`check-installed.sh` 30 天內發布後都沒人跑
+  （逐字稿可查）→ 放回 `run-all.sh` 但改成只印警告不擋。
+
 - **2026-11-06**｜**拆掉開場字數 hook 與計畫核准提醒 hook；`guard-bash.mjs` 命中一律跳確認框，不再硬擋**，使用者定案。0.7.0。
   - 開場那行常駐字元數不再印，6,500 上限從此**沒有機器守**（下面 10-29、09-04 兩條的守位落空，數字仍是目標值）。
   - `/cc-gate` 改靠 skill 本文「計畫做完就派」自律，沒有 hook 提醒。
