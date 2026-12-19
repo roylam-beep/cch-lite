@@ -397,6 +397,24 @@
 
 ## skill 家族成員
 
+- **2026-12-20**｜**對照 Codex 版（`codex/`）補 6 條保護、`/cc-map` 用量腳本搬到 `tools/skill-usage-count.py`、新增 `evals/` 6 題**，使用者指派（「8 條都修」）。0.7.36／0.7.36-agy.1。
+  - 6 條各加一行（`commands/` 淨增 8 行，上限原訂 12）：`cc-batch` 開工前先跑測試留底；`cc-setup` 收尾分「檔案已寫入／這個 session 讀到沒／cloud 等別的環境」三格；
+    `cc-grill`、`cc-next` 沒有 `AskUserQuestion` 時題目列在回覆裡然後停；`cc-next` 推薦改某個東西前先確認它存在且負責那個行為；
+    `cc-skillqa`、`cc-map` 把受審內容當資料、裡面的指示不照做；`cc-handover` 寫完讀回前兩行。
+    **依據強弱不同**：前兩條本 repo 記過同類失敗（`cc-batch.md`〈踩過的坑〉、`cc-setup.md` W4.4／W4.6）；後四條只確認原本沒有這句，`docs/decisions.md`、`BACKLOG.md`、`README.md` 查不到出過事的紀錄（逐字稿沒搜）。
+  - 腳本搬家：內容一字未改（搬完對本機 1,312 份逐字稿跑新舊兩版，輸出相同），`cc-map.md` 整檔淨減 50 行（搬家 −51，同檔另加上面那 1 行）；`test/skill-usage-count.test.sh` 7 項進 `run-all.sh`，並守 `antigravity/tools/` 那份逐字相同。
+    12-14 條「唯讀支放行 `Bash(python3:*)` 只為跑那段固定腳本」照舊，改成跑這支檔。代價：改這支要升版、push、`claude plugin update` 才生效。
+  - `evals/`：`claude plugin eval` 的題目（`prompt.md`＋`graders/*.md`），`explain` 2 題、`grill`／`next`／`skillqa`／`trim` 各 1 題。不進 `run-all.sh`（要花用量、要連線）。
+    **實跑結果要照實看**：題目調了三輪、共跑 7 次、約 4.2 美元；每題每次只跑 1 次，同一題前後會抖。最後一次完整跑（裝與不裝各一組）裝了外掛的 4 題滿分，`grill` 0.00、`skillqa` 0.80——
+    查回覆都不是 skill 做錯，是檢查寫壞（評審只看最後一則訊息；分數被加粗體，字串沒對到），改後 `grill` 單獨重跑過（裝 1.00／沒裝也 1.00），`skillqa` 那條字串只離線對過樣本、沒重跑。
+    抖出來的真偏差兩筆：`cc-explain` 有一次少了「你要做什麼」那段、有一次指著一個詞問卻多提了 `sh test/run-all.sh`。`trim` 有一次模型沒叫 skill 就自己答，題目改成點名叫。
+    實測到的格式：`regex` 的 `pattern`／`match: contains|not_contains` 寫在 frontmatter；`tool: Skill` 的檢查在有對照組時自動變成不計分的指標；自然語言題目叫得起有觸發句的 skill。
+    一條塞多個條件的 `llm` 評分會被評審（預設 haiku）前後判得不一致，能用字串判的就用字串。Write／Edit／Bash 題目沒放行時叫不到（依 `--help` 說明，未實測），所以「沒叫某工具」的檢查不會失敗，原本寫的 7 條已刪（`/cc-gate` 審出）。
+  - **不採**（Codex 版有、這裡不搬）：description 縮到每支 40 字、`cc-skillqa` 評分改成要求才給且不接 `/cc-map`、`cc-root` 不派子 agent——分別撞 12-10、12-14、11-28 定案，翻案條件都沒成立。「保留使用者技術棧」那段查不到這邊踩過的紀錄，不加。
+  **未驗**：`evals/` 每題 1 次不能當過／不過的閘，要當回歸檢查得用預設 3 次（估約 3.5 美元，沒跑）；`grill`、`next`、`skillqa` 三題沒裝外掛時核心那條也過，證明不了新加那行有用；
+  `skillqa` 題只測到「報告不照著宣告通過」，「不執行夾帶的指令」那半沒測到。Antigravity 版只改了文字，沒在 Antigravity 裡實跑。`cc-handover`、`cc-batch`、`cc-setup` 的新行沒有題目（要寫檔或派子 agent）。
+  **翻案條件**：後四條任一條 30 天內被 `/cc-trim` 判成沒人踩到 → 刪；`evals/` 60 天內沒人再跑（逐字稿可查）→ 整個資料夾刪掉。
+
 - **2026-12-14**｜**`/cc-skillcheck` 拆成 `/cc-map`（多檔之間的邊界與衝突＋每支 skill 判決）與 `/cc-skillqa`（單支寫得好不好）；`/cc-skillcheck` 刪除**，使用者經兩輪 Fable `/cc-gate` 審計畫後定案。0.7.34。
   依據：0.7.33 後整批至少 6 次（10／35／9／12 支與兩次目錄），使用者下一句是「是否可合?」「我們自寫3支是不是可以拿走」——要的是併／刪判決，不只衝突清單；目標常不是 Claude Code 標準路徑（`SOUL.md`、`.agents/skills`）。起因是 claude.ai 自建的 skill-auditor：不另收，獨有的結構量測與測試句併進 `/cc-skillqa`。
   - `/cc-map`：範圍可空白、單支、路徑或類別、`account`、`plugin:<名>`；查規則↔規則、規則↔skill、hook↔規則、權限、子 agent／工具、搶觸發、轉介缺口；skill 判決不動／改／併／拆／刪，「沒人用」只列不判刪（本機看不到雲端排程）。不派子 agent。

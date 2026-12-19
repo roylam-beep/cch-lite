@@ -44,6 +44,7 @@ allowed-tools: Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git r
 
 ## 怎麼驗
 
+寫完讀回檔案前兩行，確認依序是 `基準：`、`狀態：open`；不對就只修自己剛寫的這份。
 回報只給三件事：交接檔路徑、支線一句話狀態、接手者第一步。不重貼檔案內容。
 
 ## 防什麼

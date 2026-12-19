@@ -5,3 +5,4 @@ scratch/
 .claude-plugin/types/
 __pycache__/
 *.pyc
+evals/results/

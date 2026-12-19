@@ -23,8 +23,10 @@ tools/check_docs.py             文件水位與死指標六類判定（pre-commi
 tools/install-hooks.sh          把 templates/hooks/ 裝進當前 repo 的 .git/hooks/
 tools/check-plugin-loads.sh     plugin 真的載入了嗎（validate 驗不出載入期錯誤）
 tools/check-plugin-sync.sh      跑著的 hook 是不是當前版本
+tools/skill-usage-count.py      /cc-map 第 2 步數 skill 被叫幾次的腳本；antigravity/tools/ 有一份逐字複本
 test/run-all.sh                 本 repo 的整包閘（只驗 repo 內容）
 test/check-installed.sh         發布後驗本機安裝：載入了、跟 repo 一致
+evals/                          讓模型實際做題的測試題（`claude plugin eval`；會花用量，不進 run-all.sh）
 antigravity/                    Antigravity 版外掛的整包複本（見下方「Antigravity 版」），Claude Code 不讀它
 docs/decisions.md
 ```
@@ -67,6 +69,7 @@ sh test/run-all.sh                                  # 整包閘（push 前）；
 sh test/check-installed.sh                          # 發布後（push → plugin update）驗本機裝的那份：載入了、跟 repo 一致；Antigravity 那份也比
 python3 tools/check_docs.py .                       # 快閘（已裝成 pre-commit）
 sh tools/install-hooks.sh                           # 裝 git hook
+claude plugin eval . --runs 1 --max-cost-usd 4 --no-publish   # 改了 commands/ 之後想看模型有沒有照做才跑：6 題，裝與不裝外掛各一次（2026-12-20 實跑約 1.2 美元；單次結果會抖，要比較就拿掉 --runs 1 用預設 3 次）
 ```
 
 ## 改了 command 通常就生效；改了 hook 要 bump

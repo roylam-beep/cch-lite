@@ -36,6 +36,9 @@ sh test/antigravity-sync.test.sh
 echo "── test_skills ──"
 python3 test/test_skills.py
 sh test/test-skills-hash.test.sh
+echo "── skill-usage-count（/cc-map 的用量腳本）──"
+out=$(sh test/skill-usage-count.test.sh 2>&1) || { echo "$out"; exit 1; }
+echo "$out" | tail -1
 echo "── install-hooks／cc-setup 指令 ──"
 sh test/install-hooks.test.sh
 sh test/cc-setup-cmd.test.sh
