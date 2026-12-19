@@ -20,6 +20,8 @@ out=$(sh test/plugin-loads.test.sh 2>&1) || { echo "$out"; exit 1; }
 echo "$out" | tail -1
 out=$(sh test/plugin-sync.test.sh 2>&1) || { echo "$out"; exit 1; }
 echo "$out" | tail -1
+out=$(sh test/antigravity-installed.test.sh 2>&1) || { echo "$out"; exit 1; }
+echo "$out" | tail -1
 echo "── shell 變數緊貼全形字 ──"
 sh test/shell-var-utf8.test.sh
 echo "── check_docs ──"

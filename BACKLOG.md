@@ -24,7 +24,7 @@ bug、安全漏洞、檢查本身壞了、文件寫錯。不設上限，**不准
 | 35 | guard-bash：`rm $X /x` 的 `$X` 來自環境（同條指令沒設）照放行，可能是 -rf；要不要改成問待使用者定 | 2026-11-21 |
 | 36 | #34 經 /cc-root 實跑：根因是拿 CLI 文字推載入來源；改 README 前先讓 guard-bash 印 CLAUDE_PLUGIN_ROOT 實測 | 2026-11-28 |
 | 39 | 實測 Antigravity 收到 `force_ask` 是否真的跳確認框（跑 `git commit --amend`），結果記進 decisions | 2026-11-28 |
-| 41 | `~/.gemini/config/plugins/` 12-17 被清空，Antigravity 版兩天沒裝沒人發現（12-19 已補）；查原因，check-installed.sh 加查這份 | 2026-12-19 |
+| 41 | `~/.gemini/config/plugins/` 12-17 被清空，Antigravity 版兩天沒裝沒人發現；查原因（檢查已加進 check-installed.sh） | 2026-12-19 |
 
 ## 加分
 

@@ -39,7 +39,7 @@ diff -r antigravity ~/.gemini/config/plugins/cch-lite          # 兩邊一不一
 rsync -a --delete antigravity/ ~/.gemini/config/plugins/cch-lite/   # repo → 安裝處
 ```
 
-改完在 Antigravity 開新對話才算數。新機器除了複製資料夾還要不要另外啟用外掛：[需確認]。
+改完在 Antigravity 開新對話才算數。`sh test/check-installed.sh` 會比對這份在不在、跟 repo 一不一致（12-17 這個資料夾曾被整個清空，BACKLOG #41）。新機器除了複製資料夾還要不要另外啟用外掛：[需確認]。
 
 ### 防什麼
 
@@ -64,7 +64,7 @@ claude plugin install cch-lite@cch-lite
 
 ```bash
 sh test/run-all.sh                                  # 整包閘（push 前）；只驗 repo 內容
-sh test/check-installed.sh                          # 發布後（push → plugin update）驗本機裝的那份：載入了、跟 repo 一致
+sh test/check-installed.sh                          # 發布後（push → plugin update）驗本機裝的那份：載入了、跟 repo 一致；Antigravity 那份也比
 python3 tools/check_docs.py .                       # 快閘（已裝成 pre-commit）
 sh tools/install-hooks.sh                           # 裝 git hook
 ```
