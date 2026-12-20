@@ -70,7 +70,7 @@
 //
 // **解析失敗一律放行（fail open）**：壞掉時最糟是「攔不到」，而不是「所有 Bash 呼叫都死」。
 
-import { statSync } from 'node:fs';
+import { lstatSync, realpathSync, statSync } from 'node:fs';
 import { posix } from 'node:path';
 
 /** `a, b,,c` → ['a','b','c']。 */
@@ -600,8 +600,9 @@ function nextCwd(head, args, vars) {
   if (rest.length !== 1) return null;
   const path = literalPath(rest[0], vars);
   if (!path) return null;
-  if (vars.root().made.has(path)) return path;
-  try { return statSync(path).isDirectory() ? path : null; } catch { return null; }
+  // 回實際位置：cd 進暫存區裡指向別處的 symlink，所在資料夾就是別處。
+  if (vars.root().made.has(path)) return realish(path);
+  try { return statSync(path).isDirectory() ? realpathSync(path) : null; } catch { return null; }
 }
 
 /**
@@ -626,9 +627,10 @@ function gitWorkDir(words, here, vars) {
  * `.git` 是檔案＝worktree／submodule，分支與 stash 跟暫存區外的正式 repo 共用，不算。
  */
 function scratchRepo(dir, scratchPrefixes) {
-  if (!dir || !looksScratchpad(dir, scratchPrefixes)) return false;
-  for (let d = dir; ; d = posix.dirname(d)) {
-    try { return statSync(posix.join(d, '.git')).isDirectory() && looksScratchpad(d, scratchPrefixes); } catch { /* 往上找 */ }
+  const real = dir ? realish(dir) : null;
+  if (!real || !looksScratchpad(real, scratchPrefixes)) return false;
+  for (let d = real; ; d = posix.dirname(d)) {
+    try { return lstatSync(posix.join(d, '.git')).isDirectory() && looksScratchpad(d, scratchPrefixes); } catch { /* 往上找 */ }
     if (d === '/') return false;
   }
 }
@@ -707,6 +709,23 @@ function commitFlags(args) {
   return flags;
 }
 
+/** 絕對路徑的實際位置：存在的那一段解開 symlink，還不存在的尾巴照接。 */
+function realish(path) {
+  let head = path;
+  let tail = '';
+  for (;;) {
+    try { return posix.join(realpathSync(head), tail); } catch { /* 還不存在，往上 */ }
+    if (head === '/') return path;
+    tail = tail ? posix.join(posix.basename(head), tail) : posix.basename(head);
+    head = posix.dirname(head);
+  }
+}
+
+/** rm 目標的實際位置：最後一層不解（rm 刪的是 symlink 本身，不是它指的東西），上面各層解開。 */
+function realTarget(path) {
+  return posix.join(realish(posix.dirname(path)), posix.basename(path));
+}
+
 function looksScratchpad(path, scratchPrefixes = []) {
   if (SCRATCHPAD_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;
   if (scratchPrefixes.some((prefix) => path.startsWith(prefix))) return true;
@@ -717,10 +736,10 @@ function looksScratchpad(path, scratchPrefixes = []) {
 function disposablePath(text, extra, scratchPrefixes = [], cwd = null) {
   if (/[$`]/.test(text) || text.startsWith('~')) return false; // 還有沒代完的；`~` 一定在 repo 外
   const path = posix.normalize(text);
-  if (looksScratchpad(path, scratchPrefixes)) return true;
-  if (path.startsWith('/')) return false;
-  // 相對路徑接上所在資料夾再認一次暫存區（`cd <scratchpad>/x && rm -rf sheets`）。
-  if (cwd && looksScratchpad(posix.resolve(cwd, path), scratchPrefixes)) return true;
+  // 暫存區看「實際位置」：暫存區裡指向正式 repo 的 symlink 不算暫存區。
+  if (path.startsWith('/')) return looksScratchpad(realTarget(path), scratchPrefixes);
+  // 相對路徑接上所在資料夾再認暫存區（`cd <scratchpad>/x && rm -rf sheets`）。
+  if (cwd ? looksScratchpad(realTarget(posix.resolve(cwd, path)), scratchPrefixes) : looksScratchpad(path, scratchPrefixes)) return true;
   const segments = path.split('/').filter(Boolean);
   if (segments.includes('..')) return false;
   return segments.some((seg) => DISPOSABLE_NAMES.has(seg) || extra.includes(seg) || TMP_SEGMENT.test(seg));
@@ -1107,7 +1126,7 @@ function walkCommands(command, visit, cwd = null) {
 export function classifyCommand(command, opts = {}, depth = 0) {
   if (typeof command !== 'string') return null;
   const seen = { stashApplied: false }; // 同一條指令裡前面出現過的事（`git stash apply … && git stash drop`）
-  const cwd = !opts.remote && typeof opts.cwd === 'string' && opts.cwd.startsWith('/') ? posix.normalize(opts.cwd) : null;
+  const cwd = !opts.remote && typeof opts.cwd === 'string' && opts.cwd.startsWith('/') ? realish(posix.normalize(opts.cwd)) : null;
   return walkCommands(command, (words, inputs, vars) => classifyWords(words, inputs, opts, { vars, depth, seen }), cwd);
 }
 

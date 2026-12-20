@@ -26,7 +26,9 @@
   使用者追加「暫存檔的改動 or move 不要擋，只擋正式內容」：repo 整個在暫存區、`.git` 是資料夾時，只動本機的 git 類別
   （reset／丟改動／clean／刪 stash／rebase／amend／`branch -D`）放行；force push、`--no-verify` 照問；暫存區裡的 worktree／submodule 不算（分支與 stash 共用正式 repo）。
   `mv` 本來就不擋；Claude artifact 走 artifact 工具、不經 Bash，這支 hook 管不到。
-  **已知沒收**：`rm -rf /private/tmp/claude-501`（整個暫存根目錄，含別的 session）比對前綴會放行，這次之前就是如此。
+  第二輪覆核後補：暫存區看「實際位置」（解開 symlink；rm 目標最後一層不解），暫存區裡指向正式 repo 的 symlink 不算暫存區。
+  **已知沒收**：`rm -rf /private/tmp/claude-501`（整個暫存根目錄，含別的 session）比對前綴會放行，這次之前絕對路徑就是如此；
+  這次起所在資料夾在暫存區時，相對路徑 `rm -rf ../../..` 也走得到這裡。同一條指令裡先 `git clone` 再 reset 仍會問（repo 當下還不存在）。
   **刻意不收**：`if …; then cd <暫存區>; fi; rm -rf x`、`cd <暫存區> | …` 這類「cd 不一定生效」的寫法會被當成已 cd（解析器沒帶條件與管線）。
   **翻案條件**：上述寫法造成一次誤刪 → 改成只認 `&&` 串起來的 cd。
 - **2026-12-19**｜**外部審查（astro）6 條修補：stash 放行收窄、載入檢查改讀 JSON、hook 安裝只寫 repo 內、ruleset 要查到 `harness-gate`、README 不抄 Antigravity 版號、安裝檢查移出 `run-all.sh`**，使用者指派。0.7.35／0.7.35-agy.1。

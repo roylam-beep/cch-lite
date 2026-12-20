@@ -4,7 +4,8 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
@@ -234,6 +235,30 @@ test("暫存區裡的獨立 git repo：只動本機的 git 操作放行，force 
     assert.ok(classifyCommand("git commit --no-verify -m x", { cwd: repo }), "no-verify 照問");
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("第二輪覆核補的：暫存區裡指向正式 repo 的 symlink 不算暫存區", () => {
+  const root = mkdtempSync("/tmp/claude-guardtest-");
+  const formal = mkdtempSync(join(tmpdir(), "guard-formal-")); // 暫存區外的「正式 repo」
+  mkdirSync(join(formal, ".git"));
+  mkdirSync(join(formal, "docs"));
+  const scratch = join(root, "scratchpad");
+  mkdirSync(scratch);
+  const link = join(scratch, "link");
+  symlinkSync(formal, link);
+  try {
+    for (const cmd of ["git reset --hard", "git clean -fdx", "git branch -D main", "rm -rf docs"]) {
+      assert.ok(classifyCommand(`cd ${link} && ${cmd}`), `cd 進 symlink 應問：${cmd}`);
+      assert.ok(classifyCommand(cmd, { cwd: link }), `所在資料夾是 symlink 應問：${cmd}`);
+    }
+    assert.ok(classifyCommand(`git -C ${link} reset --hard`), "git -C 指到 symlink 應問");
+    assert.ok(classifyCommand(`rm -rf ${link}/docs`), "絕對路徑穿過 symlink 應問");
+    assert.ok(classifyCommand("rm -rf link/docs", { cwd: scratch }), "相對路徑穿過 symlink 應問");
+    assert.equal(classifyCommand(`rm -rf ${link}`), null, "刪 symlink 本身只刪捷徑，放行");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(formal, { recursive: true, force: true });
   }
 });
 
