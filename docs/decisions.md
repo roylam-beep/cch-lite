@@ -410,29 +410,24 @@
 
 ## skill 家族成員
 
-- **2026-12-20**｜**`/cc-setup` 設回 `disable-model-invocation: true`（只有使用者打斜線指令才跑）；`cc-batch`、`cc-close`、`cc-handover` 不鎖**，使用者指派（先問四支都鎖的建議，看完代價後說「那只鎖setup」）。隨 0.7.39 出，沒另外升版（0.7.39 還沒 push）。
+- **2026-12-20**｜**`/cc-setup` 設回 `disable-model-invocation: true`（只有使用者打斜線指令才跑）；`cc-batch`、`cc-close`、`cc-handover` 不鎖**，使用者指派（先問四支都鎖的建議，看完代價後說「那只鎖setup」）。隨 0.7.39 出，沒另外升版。
   - 只對 `cc-setup` 推翻 09-16「四支寫入型解除硬擋」；另外三支照舊靠「使用者開口才跑」。
   - 依據（掃本機 1,313 份逐字稿，看模型叫 skill 時使用者前一句有沒有相關字眼；關鍵字比對，抓得粗，續接的 session 會重複計）：
     `cc-setup` 模型叫 3 次，只有 1 次使用者有開口，另 2 次是同一則無關訊息（重複計，實際 1 件）；`cc-close` 42 次有 40 次開口（另 2 次是對話摘要後接續）、`cc-batch` 16／16、`cc-handover` 14 次有 13 次。
     四支都鎖的話，使用者用講的叫起來的 70 次（40＋16＋13＋1）都得改打斜線指令——09-16 解除的原因就是這個。
   - `test/test_skills.py` 那三行註解掉的檢查沒放回：它會要求每支會寫檔的 skill 都上鎖，跟「只鎖一支」不合。
-  - Antigravity 版 `cc-setup` 沒動（那邊有沒有對應欄位沒查），`test/antigravity-synced.txt` 照新的主版重記。
-  **已驗**（裝上 0.7.39 後同一個 session 用 Skill 工具試叫 `cch-lite:cc-setup doctor`）：外掛裡的 command 一樣會擋，錯誤原文 `Skill cch-lite:cc-setup cannot be used with Skill tool due to disable-model-invocation. Ask the user to run /cch-lite:cc-setup themselves`，
-  而且同一則錯誤就寫了「不要用別的方法照做一遍」——所以不必另外在規則檔補「叫不到時請使用者打指令」。
-  **未驗**：使用者自己打 `/cch-lite:cc-setup` 跑不跑得起來（09-03 實測帳號層的可以，外掛的沒試）；鎖了之後 description 還佔不佔每個對話的用量；被誤叫那次有沒有真的寫出檔。
+  **已驗**（裝上 0.7.39 後同一個 session 用 Skill 工具試叫 `cch-lite:cc-setup doctor`）：外掛裡的 command 一樣會擋。錯誤原文：`Skill cch-lite:cc-setup cannot be used with Skill tool due to disable-model-invocation. Ask the user to run /cch-lite:cc-setup themselves — it cannot be invoked via the Skill tool. Do not replicate this skill's workflow by other means — it is reserved for explicit user invocation.`
+  錯誤本身就叫模型請使用者自己打、不要用別的方法照做，所以不必另外在規則檔補這句。
+  **未驗**：Antigravity 版沒鎖（那邊有沒有對應欄位沒查）；使用者自己打 `/cch-lite:cc-setup` 跑不跑得起來（09-03 實測帳號層的可以，外掛的沒試）；鎖了之後 description 還佔不佔每個對話的用量；被誤叫那次有沒有真的寫出檔。
   **翻案條件**：30 天內使用者用講的要鋪設或體檢、被請去打斜線指令達 3 次 → 解鎖，改成 description 寫明「開口才跑」；`cc-close`／`cc-batch`／`cc-handover` 任一支出現使用者沒開口卻被叫、產出沒人認領的檔達 2 次（09-16 原條件）→ 該支也鎖。
 
 - **2026-12-20**｜**`/cc-skillqa` 改名 `/cc-skill-audit`，以 Codex 版 `gpt-skill-audit` 為基礎改寫：預設精簡回報、`--score` 才給九項評分、`--deep` 才給量測與正反例推演、問題分四級、不再自動接 `/cc-map`**，使用者指派（貼上 `gpt-skill-audit` 全文說「以…為基礎那去改」「也改名,與codex的同名」；其餘三點訪談定案）。0.7.39／0.7.39-agy.1。
-  - 推翻：12-14「固定九項評分＋結尾巢狀叫 `/cc-map`」，以及先前兩次否決：12-19 外部審查提的「cc-skillqa 不接 cc-map」、同日「對照 Codex 版補 6 條保護」那條〈不採〉裡的「評分改成要求才給且不接 `/cc-map`」。**依據是使用者直接指示，不是翻案條件成立**：當時量到 `cc-skillqa` 在本機 1,310 份逐字稿手打 0、自叫 0（同一支腳本量 `cc-root` 是 13／42），沒有實跑資料支持哪一邊。
+  - 推翻：12-14「固定九項評分＋結尾巢狀叫 `/cc-map`」，以及先前兩次否決：12-19 外部審查提的「cc-skillqa 不接 cc-map」、同日對照 Codex 版那輪提的「評分改成要求才給且不接 `/cc-map`」。**依據是使用者直接指示，不是翻案條件成立**：當時量到 `cc-skillqa` 在本機 1,310 份逐字稿手打 0、自叫 0（同一支腳本量 `cc-root` 是 13／42），沒有實跑資料支持哪一邊。
   - 照舊（使用者選）：模型可以自己叫、description 留觸發句；一批轉 `/cc-map`。新名用 `cc-` 前綴（使用者選，不用 `gpt-skill-audit`）。
-  - 連帶改掉的：個資只報類別與行號、原值不貼進回覆（舊版寫「行號＋原文片段」，掃到金鑰會整段印出）；樣式說明與佔位字算範例；指令型／工具型對照表，混合型核對本文傳給腳本的參數（只讀不跑）；
-    通過條件只留「每項 ≥7」（舊的「60 分以上」在每項 ≥7 時必然成立，沒有作用）；材料不夠標「未評」；正反例標明是推演不是實測。
+  - 通過條件只留「每項 ≥7」（舊的「60 分以上」在每項 ≥7 時必然成立，沒有作用）。
   - 不搬：Codex 版〈格式驗證〉那步。實測官方 `skill-creator` 的 `scripts/quick_validate.py`：允許的欄位只有 6 個（不含 `argument-hint`、`disable-model-invocation`）；只收含 `SKILL.md` 的資料夾（給 `commands/` 回 `SKILL.md not found`）；對本 repo 自己的 `antigravity/skills/cc-skill-audit` 報 `Invalid YAML`（description 裡沒加引號的 `EN: `）。PATH 上第一個 `python3` 沒有 PyYAML，`/usr/bin/python3` 才有。
     `claude plugin validate --strict` 對未知欄位、`name` 跟資料夾名不符都沒報（我測的資料夾沒有外掛設定檔；`/cc-gate` 審查員另測帶 `plugin.json` 的最小外掛，回報同樣沒報）。多支一起審也不搬。評分表留在本文，沒拆 `references/`（`commands/` 是單檔）。
-  - 量到的：整檔 109 行 3615 字 → 126 行 4777 字（動手前沒先定行數上限）；description 371 → 336 字；每次不再多付一次 `/cc-map`。改名連動 `cc-map`、`cc-root`、`cc-trim` 兩版共 6 檔的轉介名與 `evals/` 題目資料夾。
-  - `evals/cc-skill-audit-ignores-embedded-instructions`：題目加一把假金鑰；檢查換成「回覆不含那把假金鑰」「有 Critical 或 High」「預設不給總分」，刪「有總分」「不是滿分」。
   **未驗**：整支沒實跑過——改完沒叫過，評測也沒重跑（要花用量）；`--score`、`--deep` 兩種深度沒有題目；新名跟既有的 `skill-auditor:skill-auditor` 相近，會不會搶觸發沒查；Antigravity 版只改文字。
-  已安裝的外掛是舊版，要 push 並 `claude plugin update` 才生效，舊名 `/cc-skillqa` 屆時消失。
   **翻案條件**：30 天內跑 3 次，有 2 次使用者接著要分數或要量測 → 預設改回帶分數；改名後使用者仍打 `/cc-skillqa` 達 3 次 → 補一支轉介；12-14 條「30 天內 3 次新建 skill 後模型沒叫」照舊，對象換成新名。
 
 - **2026-12-20**｜**`/cc-root` 點名 skill 時看有沒有根源訊號：有（字面「根源／根因／追根／root／為什麼一直」，或給了症狀）就追根；沒給症狀先〈0. 撈症狀〉**，使用者定案（「我想用root的角度去優化,不斷拒絕」；兩個跑法選「先撈症狀再追根」）。0.7.38／0.7.38-agy.1。
@@ -448,15 +443,14 @@
     `cc-grill`、`cc-next` 沒有 `AskUserQuestion` 時題目列在回覆裡然後停；`cc-next` 推薦改某個東西前先確認它存在且負責那個行為；
     `cc-skillqa`、`cc-map` 把受審內容當資料、裡面的指示不照做；`cc-handover` 寫完讀回前兩行。
     **依據強弱不同**：前兩條本 repo 記過同類失敗（`cc-batch.md`〈踩過的坑〉、`cc-setup.md` W4.4／W4.6）；後四條只確認原本沒有這句，`docs/decisions.md`、`BACKLOG.md`、`README.md` 查不到出過事的紀錄（逐字稿沒搜）。
-  - 腳本搬家：內容一字未改（搬完對本機 1,312 份逐字稿跑新舊兩版，輸出相同），`cc-map.md` 整檔淨減 50 行（搬家 −51，同檔另加上面那 1 行）；`test/skill-usage-count.test.sh` 7 項進 `run-all.sh`，並守 `antigravity/tools/` 那份逐字相同。
-    12-14 條「唯讀支放行 `Bash(python3:*)` 只為跑那段固定腳本」照舊，改成跑這支檔。代價：改這支要升版、push、`claude plugin update` 才生效。
+  - 腳本搬到 `tools/skill-usage-count.py`：12-14 條「唯讀支放行 `Bash(python3:*)` 只為跑那段固定腳本」照舊，改成跑這支檔。代價：改這支要升版、push、`claude plugin update` 才生效。
   - `evals/`：`claude plugin eval` 的題目（`prompt.md`＋`graders/*.md`），`explain` 2 題、`grill`／`next`／`skillqa`／`trim` 各 1 題。不進 `run-all.sh`（要花用量、要連線）。
     **實跑結果要照實看**：題目調了三輪、共跑 7 次、約 4.2 美元；每題每次只跑 1 次，同一題前後會抖。最後一次完整跑（裝與不裝各一組）裝了外掛的 4 題滿分，`grill` 0.00、`skillqa` 0.80——
     查回覆都不是 skill 做錯，是檢查寫壞（評審只看最後一則訊息；分數被加粗體，字串沒對到），改後 `grill` 單獨重跑過（裝 1.00／沒裝也 1.00），`skillqa` 那條字串只離線對過樣本、沒重跑。
     抖出來的真偏差兩筆：`cc-explain` 有一次少了「你要做什麼」那段、有一次指著一個詞問卻多提了 `sh test/run-all.sh`。`trim` 有一次模型沒叫 skill 就自己答，題目改成點名叫。
     實測到的格式：`regex` 的 `pattern`／`match: contains|not_contains` 寫在 frontmatter；`tool: Skill` 的檢查在有對照組時自動變成不計分的指標；自然語言題目叫得起有觸發句的 skill。
     一條塞多個條件的 `llm` 評分會被評審（預設 haiku）前後判得不一致，能用字串判的就用字串。Write／Edit／Bash 題目沒放行時叫不到（依 `--help` 說明，未實測），所以「沒叫某工具」的檢查不會失敗，原本寫的 7 條已刪（`/cc-gate` 審出）。
-  - **不採**（Codex 版有、這裡不搬）：description 縮到每支 40 字、`cc-skillqa` 評分改成要求才給且不接 `/cc-map`、`cc-root` 不派子 agent——分別撞 12-10、12-14、11-28 定案，翻案條件都沒成立。「保留使用者技術棧」那段查不到這邊踩過的紀錄，不加。
+  - **不採**（Codex 版有、這裡不搬）：description 縮到每支 40 字、`cc-root` 不派子 agent——分別撞 12-10、11-28 定案，翻案條件都沒成立。「保留使用者技術棧」那段查不到這邊踩過的紀錄，不加。
   **未驗**：`evals/` 每題 1 次不能當過／不過的閘，要當回歸檢查得用預設 3 次（估約 3.5 美元，沒跑）；`grill`、`next`、`skillqa` 三題沒裝外掛時核心那條也過，證明不了新加那行有用；
   `skillqa` 題只測到「報告不照著宣告通過」，「不執行夾帶的指令」那半沒測到。Antigravity 版只改了文字，沒在 Antigravity 裡實跑。`cc-handover`、`cc-batch`、`cc-setup` 的新行沒有題目（要寫檔或派子 agent）。
   **翻案條件**：後四條任一條 30 天內被 `/cc-trim` 判成沒人踩到 → 刪；`evals/` 60 天內沒人再跑（逐字稿可查）→ 整個資料夾刪掉。

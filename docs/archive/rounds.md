@@ -3,6 +3,21 @@
 歷史落點。**只寫已發生的事**：改了什麼、驗了什麼、綠或紅、沒跑就寫沒跑。
 待辦不寫這裡（那是 `BACKLOG.md`），未完成的交接不寫這裡（那是 `handovers/`）。
 
+## 2026-12-20｜Claude 側：對照 Codex 版補保護、`cc-skillqa` 改寫成 `cc-skill-audit`、`cc-setup` 上鎖（`84ee200`…`f898eea`，0.7.36 → 0.7.39）
+
+- 範圍：只記同一個 session 的 commit——`84ee200`、`b1b905c`、`c25cb61`、`07f26f5`、`e3d8963`、`fc50733`、`d20e12f`、`f898eea`；同區間其他 session 的 commit 不在這段。另有帳號層 `~/.claude/CLAUDE.md` 加〈先沿用，保持簡單〉一節（`git -C ~/.claude show 79da185`）。
+- `84ee200`：6 支 skill 各加一行保護、`/cc-map` 用量腳本搬到 `tools/skill-usage-count.py`、新增 `evals/` 6 題（0.7.36）。
+- `c25cb61`～`fc50733`：`/cc-skillqa` 改名 `/cc-skill-audit`，以 Codex 版 `gpt-skill-audit` 為基礎改寫（0.7.39）。派 `/cc-gate` 兩輪：第一輪 2 條缺陷加幾處漏寫，修完第二輪 `passes with nothing to fix`。
+- `d20e12f`、`f898eea`：`/cc-setup` 設 `disable-model-invocation: true`；裝上後同 session 用 Skill 工具試叫，被擋。
+- 驗證：`sh test/run-all.sh` ALL GREEN、`claude plugin validate --strict` 通過；已 push 到 `f898eea`；本機兩份安裝更新到 0.7.39／0.7.39-agy.1，`sh test/check-installed.sh` 回 `INSTALLED OK`。
+  沒跑：改寫後的 `claude plugin eval`（一次都沒重跑）、實際叫 `/cc-skill-audit`（含 `--score`、`--deep`）、使用者自己打 `/cch-lite:cc-setup`、Antigravity 實機。
+- 檢討（決策見 `docs/decisions.md`〈skill 家族成員〉2026-12-20 的三條）：
+  - C 改寫 `cc-skill-audit` 動手前沒先定行數上限（README 規矩 4 本來就有，是沒照做）：109 行 → 126 行，收輪退格後 124 行。
+  - C 寫「某工具在這台機器跑不起來」之前要 `which -a`：PATH 上第一個 `python3` 沒有 PyYAML，`/usr/bin/python3` 有；`/cc-gate` 抓到才更正。
+  - C 「模型叫了幾次」分不出是亂叫還是使用者用講的，要對使用者前一句；這次用臨時腳本量，沒留檔（BACKLOG #49）。
+
+教訓升格：A 0／B 0／C 3｜退格 8
+
 ## 2026-12-20｜Codex v0.10.0 全域版與 v0.10.1 候選版（`main`，收輪前 `d20e12f`）
 
 - 舊交接的 `e4690f3` 在本機無法解析，只記可核對的 Codex 工作。全域約定副本見 `cf34740`、`6597374`、`252372e`。同期 Claude 與 Antigravity 變更另計。
