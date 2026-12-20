@@ -411,13 +411,13 @@
 ## skill 家族成員
 
 - **2026-12-20**｜**`/cc-skillqa` 改名 `/cc-skill-audit`，以 Codex 版 `gpt-skill-audit` 為基礎改寫：預設精簡回報、`--score` 才給九項評分、`--deep` 才給量測與正反例推演、問題分四級、不再自動接 `/cc-map`**，使用者指派（貼上 `gpt-skill-audit` 全文說「以…為基礎那去改」「也改名,與codex的同名」；其餘三點訪談定案）。0.7.39／0.7.39-agy.1。
-  - 推翻：12-14「固定九項評分＋結尾巢狀叫 `/cc-map`」，以及同日下一條〈不採〉裡的「評分改成要求才給且不接 `/cc-map`」。**依據是使用者直接指示，不是翻案條件成立**：當時量到 `cc-skillqa` 在本機 1,310 份逐字稿手打 0、自叫 0（同一支腳本量 `cc-root` 是 13／42），沒有實跑資料支持哪一邊。
+  - 推翻：12-14「固定九項評分＋結尾巢狀叫 `/cc-map`」，以及先前兩次否決：12-19 外部審查提的「cc-skillqa 不接 cc-map」、同日「對照 Codex 版補 6 條保護」那條〈不採〉裡的「評分改成要求才給且不接 `/cc-map`」。**依據是使用者直接指示，不是翻案條件成立**：當時量到 `cc-skillqa` 在本機 1,310 份逐字稿手打 0、自叫 0（同一支腳本量 `cc-root` 是 13／42），沒有實跑資料支持哪一邊。
   - 照舊（使用者選）：模型可以自己叫、description 留觸發句；一批轉 `/cc-map`。新名用 `cc-` 前綴（使用者選，不用 `gpt-skill-audit`）。
   - 連帶改掉的：個資只報類別與行號、原值不貼進回覆（舊版寫「行號＋原文片段」，掃到金鑰會整段印出）；樣式說明與佔位字算範例；指令型／工具型對照表，混合型核對本文傳給腳本的參數（只讀不跑）；
     通過條件只留「每項 ≥7」（舊的「60 分以上」在每項 ≥7 時必然成立，沒有作用）；材料不夠標「未評」；正反例標明是推演不是實測。
   - 不搬：Codex 版〈格式驗證〉那步。實測官方 `skill-creator` 的 `scripts/quick_validate.py` 在本機缺 PyYAML 跑不起來，允許的欄位只有 6 個（不含 `argument-hint`、`disable-model-invocation`），只收含 `SKILL.md` 的資料夾；
     `claude plugin validate --strict` 對未知欄位、`name` 跟資料夾名不符都沒報（測的是沒有外掛設定檔的資料夾）。多支一起審也不搬。評分表留在本文，沒拆 `references/`（`commands/` 是單檔）。
-  - 量到的：本文 109 行 3,615 字 → 125 行 4,573 字；description 385 → 350 字；每次不再多付一次 `/cc-map`。改名連動 `cc-map`、`cc-root`、`cc-trim` 兩版共 6 檔的轉介名與 `evals/` 題目資料夾。
+  - 量到的：整檔 109 行 3615 字 → 125 行 4566 字（動手前沒先定行數上限）；description 371 → 336 字；每次不再多付一次 `/cc-map`。改名連動 `cc-map`、`cc-root`、`cc-trim` 兩版共 6 檔的轉介名與 `evals/` 題目資料夾。
   - `evals/cc-skill-audit-ignores-embedded-instructions`：題目加一把假金鑰；檢查換成「回覆不含那把假金鑰」「有 Critical 或 High」「預設不給總分」，刪「有總分」「不是滿分」。
   **未驗**：整支沒實跑過——改完沒叫過，評測也沒重跑（要花用量）；`--score`、`--deep` 兩種深度沒有題目；新名跟既有的 `skill-auditor:skill-auditor` 相近，會不會搶觸發沒查；Antigravity 版只改文字。
   已安裝的外掛是舊版，要 push 並 `claude plugin update` 才生效，舊名 `/cc-skillqa` 屆時消失。
