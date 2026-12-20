@@ -9,7 +9,7 @@
 **結案直接刪那一行**，commit 訊息寫編號與結果（例：`fix: … (#12 done)`、`chore(backlog): drop #15，<理由>`）。
 不另留歸檔檔；查舊項目用 `git log --grep '#12'`。
 
-下一個編號：45
+下一個編號：51
 
 `tools/check_docs.py` 守：行長、編號不重複、編號不准 ≥「下一個編號」（加一條就把它 +1，舊號永不重用）。
 日期欄超過 30 天會印 ⚠️（`BACKLOG_STALE_DAYS` 可改）：必做就排進下一輪，加分就考慮刪掉。
@@ -27,6 +27,8 @@ bug、安全漏洞、檢查本身壞了、文件寫錯。不設上限，**不准
 | 41 | `~/.gemini/config/plugins/` 12-17 被清空，Antigravity 版兩天沒裝沒人發現；查原因（檢查已加進 check-installed.sh） | 2026-12-19 |
 | 43 | 13 支 description 有沒加引號的 `EN: `，嚴格 YAML 會解析失敗（quick_validate 實測）；查 Antigravity 讀不讀得到 | 2026-12-20 |
 | 44 | 核對 `codex/` 版控範圍並驗證可重建性。目前只追蹤全域約定副本，乾淨工作區缺少外掛與測試。 | 2026-12-20 |
+| 45 | `test/test_skills.py:128` docstring 還寫「孤兒檔 ≥2 次把全體斷言加回」，decisions 12-20 已改成只鎖出事那支；對齊 | 2026-12-20 |
+| 46 | `/cc-close` ③ 沒有 `handovers/` 就整檔覆寫 `HANDOVER.md`，兩個 session 同日收輪會蓋掉對方交接（12-20 手動保留） | 2026-12-20 |
 
 ## 加分
 
@@ -35,3 +37,7 @@ bug、安全漏洞、檢查本身壞了、文件寫錯。不設上限，**不准
 | # | 一行 | 日期 |
 |---|---|---|
 | 42 | evals/ 用預設 3 次跑出基準；cc-explain 兩次小偏差、cc-trim「trim 一下」沒叫到，看要不要改 skill（decisions 12-20） | 2026-12-20 |
+| 47 | `cc-skill-audit` 說可審工具定義與腳本，〈找到那支〉卻只收 `SKILL.md` 資料夾或單檔 `.md`，純工具只能貼上 | 2026-12-20 |
+| 48 | `commands/cc-map.md:141` 講 eval 的那句沒跟上 `cc-skill-audit.md` 加的「也可用 `claude plugin eval`」 | 2026-12-20 |
+| 49 | `tools/skill-usage-count.py` 加「使用者前一句有沒有開口」欄；12-20 用臨時腳本量鎖 cc-setup 的依據，沒留檔 | 2026-12-20 |
+| 50 | claude.ai 同步來的 `skill-auditor` 跟 `cc-skill-audit`／`cc-map` 搶同一句話（/cc-map 12-20）；要使用者到 claude.ai 停用 | 2026-12-20 |
