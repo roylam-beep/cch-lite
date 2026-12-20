@@ -417,7 +417,9 @@
     四支都鎖的話，使用者用講的叫起來的 70 次（40＋16＋13＋1）都得改打斜線指令——09-16 解除的原因就是這個。
   - `test/test_skills.py` 那三行註解掉的檢查沒放回：它會要求每支會寫檔的 skill 都上鎖，跟「只鎖一支」不合。
   - Antigravity 版 `cc-setup` 沒動（那邊有沒有對應欄位沒查），`test/antigravity-synced.txt` 照新的主版重記。
-  **未驗**：外掛裡的 command 設這個欄位後實際擋不擋（09-03 實測的是帳號層與專案層的 `commands/`）；鎖了之後模型還看不看得到它的 description；被誤叫那次有沒有真的寫出檔。裝上後叫模型試叫一次就知道前兩項。
+  **已驗**（裝上 0.7.39 後同一個 session 用 Skill 工具試叫 `cch-lite:cc-setup doctor`）：外掛裡的 command 一樣會擋，錯誤原文 `Skill cch-lite:cc-setup cannot be used with Skill tool due to disable-model-invocation. Ask the user to run /cch-lite:cc-setup themselves`，
+  而且同一則錯誤就寫了「不要用別的方法照做一遍」——所以不必另外在規則檔補「叫不到時請使用者打指令」。
+  **未驗**：使用者自己打 `/cch-lite:cc-setup` 跑不跑得起來（09-03 實測帳號層的可以，外掛的沒試）；鎖了之後 description 還佔不佔每個對話的用量；被誤叫那次有沒有真的寫出檔。
   **翻案條件**：30 天內使用者用講的要鋪設或體檢、被請去打斜線指令達 3 次 → 解鎖，改成 description 寫明「開口才跑」；`cc-close`／`cc-batch`／`cc-handover` 任一支出現使用者沒開口卻被叫、產出沒人認領的檔達 2 次（09-16 原條件）→ 該支也鎖。
 
 - **2026-12-20**｜**`/cc-skillqa` 改名 `/cc-skill-audit`，以 Codex 版 `gpt-skill-audit` 為基礎改寫：預設精簡回報、`--score` 才給九項評分、`--deep` 才給量測與正反例推演、問題分四級、不再自動接 `/cc-map`**，使用者指派（貼上 `gpt-skill-audit` 全文說「以…為基礎那去改」「也改名,與codex的同名」；其餘三點訪談定案）。0.7.39／0.7.39-agy.1。
