@@ -1,6 +1,6 @@
 ---
 name: cc-trim
-description: 列出可以整條拿掉、又不損功能的東西——計畫、規則檔、工具或 API 清單、既有程式碼、一整堆 skill、整個 repo 的 harness 都能列。只列不改、不 commit。單支 skill 寫得好不好用 /cc-skillqa；skill 之間的邊界、衝突、併拆用 /cc-map；計畫或規則檔怎樣更好用 /cc-root；要驗證實作是否達標或請人審查用 /cc-gate。EN: trim, what can be cut, over-engineering
+description: 列出可以整條拿掉、又不損功能的東西——計畫、規則檔、工具或 API 清單、既有程式碼、一整堆 skill、整個 repo 的 harness 都能列。只列不改、不 commit。單支 skill 寫得好不好用 /cc-skill-audit；skill 之間的邊界、衝突、併拆用 /cc-map；計畫或規則檔怎樣更好用 /cc-root；要驗證實作是否達標或請人審查用 /cc-gate。EN: trim, what can be cut, over-engineering
 ---
 
 審使用者指定的目標——prompt、agent 設定、harness、skill、計畫、工具或 API 清單、程式碼、整個 repo 都可以。
@@ -61,7 +61,7 @@ fail-open 時那句出聲的降級提示、機器可驗的單一事實來源。
 - **範圍只有「整條拿掉」。** 正確性與功能驗收走 `/cc-gate` 或 `reviewer` 子 agent，
   這次改動的程式碼寫法要再精簡可直接重構清理（那邊會直接改檔，本支不會）。
   既有程式碼只看「有沒有整塊可拿掉」；沒改動的程式碼寫法整潔度，不管。
-- 單支 skill 寫得好不好（描述、步驟、觸發、結構）走 `/cc-skillqa`；一批 skill 互相搶觸發、轉介接不上、跟規則打架、該併該拆，走 `/cc-map`；計畫或規則檔怎樣更好走 `/cc-root`。本支只回答「能砍什麼」。
+- 單支 skill 寫得好不好（描述、步驟、觸發、結構）走 `/cc-skill-audit`；一批 skill 互相搶觸發、轉介接不上、跟規則打架、該併該拆，走 `/cc-map`；計畫或規則檔怎樣更好走 `/cc-root`。本支只回答「能砍什麼」。
 - 碰到整支 skill 可以照列 `delete:`，但要註明「用量未查；判刪、留哪支、併拆跑 `/cc-map`」——整支 skill 的去留只在 `/cc-map` 判，免得兩邊結論打架。
 - 要落地由使用者說一聲，或自己下一步做；一次性報告，不建任何檔、不進 BACKLOG。
 - `automate:` 也只列。先補檢查、故意違反一次確認會擋、再刪字，是落地那一輪的事。

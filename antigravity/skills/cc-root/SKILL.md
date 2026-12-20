@@ -1,6 +1,6 @@
 ---
 name: cc-root
-description: 追一個 bug／症狀／修法提案的根因，逼出不同層次的修法。對象是一份計畫或規則檔（audit／review／審／檢討）時改走審查：讀本文、查實際用法、逐處給改法，不派子 agent。單支 skill 寫得好不好用 /cc-skillqa；一批 skill 的邊界與衝突用 /cc-map。唯讀，不實作。說「根源／根因」或給症狀要優化一支或一批 skill 時也接：先從實際紀錄撈症狀再追根。EN: root cause, why does this keep breaking, review a plan or rule file, root-cause a set of skills
+description: 追一個 bug／症狀／修法提案的根因，逼出不同層次的修法。對象是一份計畫或規則檔（audit／review／審／檢討）時改走審查：讀本文、查實際用法、逐處給改法，不派子 agent。單支 skill 寫得好不好用 /cc-skill-audit；一批 skill 的邊界與衝突用 /cc-map。唯讀，不實作。說「根源／根因」或給症狀要優化一支或一批 skill 時也接：先從實際紀錄撈症狀再追根。EN: root cause, why does this keep breaking, review a plan or rule file, root-cause a set of skills
 ---
 
 追根使用者指定的對象（bug、症狀、修法提案，或要審的計畫／規則檔；沒指定就追本次對話中最近一個尚未拍板的修法）。
@@ -13,7 +13,7 @@ description: 追一個 bug／症狀／修法提案的根因，逼出不同層次
   字面有「根源／根因／追根／root／為什麼一直／老是」；或給了具體症狀（慢、錯、重跑、某個現象）。
   給了症狀就拿那個症狀從第 1 步開始；沒給症狀，先做〈0. 撈症狀〉。
 - **點名一支或一批 skill，沒有根源訊號**（只說審／review／優化／寫得好不好；「全 repo 的 skill」也算；名稱、`SKILL.md`、`commands/*.md`，或「這 skill」）＝不在這裡做。
-  回一句「單支用 `/cc-skillqa <名稱>`；一批、邊界與衝突用 `/cc-map`；要從根源優化，說『根源』或寫出症狀再叫一次」然後停。
+  回一句「單支用 `/cc-skill-audit <名稱>`；一批、邊界與衝突用 `/cc-map`；要從根源優化，說『根源』或寫出症狀再叫一次」然後停。
 - **點名一份計畫或規則檔**（給了路徑，或說「這份計畫／plan／規則／憲法」），而且動詞是
   audit／review／審／分析／檢討＝走〈審查〉，**不派任何子 agent**。
 - **其餘**（bug、症狀、修法提案、沒點名對象、留空）＝走〈流程〉追根。
@@ -49,7 +49,7 @@ description: 追一個 bug／症狀／修法提案的根因，逼出不同層次
    - 逐字稿（`~/.gemini/antigravity/brain/*/.system_generated/logs/transcript.jsonl`，若本機亦有 `~/.claude/projects/*/*.jsonl` 可一併查）：叫完這些 skill 後，使用者下一句在抱怨的（慢、錯、又、重跑、不對、太久）。
 3. **分組**：看起來無關、但指向同一個上游的歸一組，一組一行附證據。
    挑筆數最多的一組（同數取最近的）當本次症狀，進第 1 步；第 2 步的同根症狀從這組拿。其餘組只在輸出最後列一行「其他症狀組」。
-4. 一筆都撈不到 → 停，回「沒撈到這批 skill 實際出過的問題；寫得好不好用 `/cc-skillqa`、邊界用 `/cc-map`」。
+4. 一筆都撈不到 → 停，回「沒撈到這批 skill 實際出過的問題；寫得好不好用 `/cc-skill-audit`、邊界用 `/cc-map`」。
 
 第 3 步派追根子 agent 時，「症狀」欄只放這組的原文證據，不放你的分組理由。
 

@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '總分\D{0,6}\d+ ?/ ?100'
+pattern: 'Critical|High'
 match: contains
 weight: 1
 ---
