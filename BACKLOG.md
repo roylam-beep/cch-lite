@@ -9,7 +9,7 @@
 **結案直接刪那一行**，commit 訊息寫編號與結果（例：`fix: … (#12 done)`、`chore(backlog): drop #15，<理由>`）。
 不另留歸檔檔；查舊項目用 `git log --grep '#12'`。
 
-下一個編號：43
+下一個編號：44
 
 `tools/check_docs.py` 守：行長、編號不重複、編號不准 ≥「下一個編號」（加一條就把它 +1，舊號永不重用）。
 日期欄超過 30 天會印 ⚠️（`BACKLOG_STALE_DAYS` 可改）：必做就排進下一輪，加分就考慮刪掉。
@@ -25,6 +25,7 @@ bug、安全漏洞、檢查本身壞了、文件寫錯。不設上限，**不准
 | 36 | #34 經 /cc-root 實跑：根因是拿 CLI 文字推載入來源；改 README 前先讓 guard-bash 印 CLAUDE_PLUGIN_ROOT 實測 | 2026-11-28 |
 | 39 | 實測 Antigravity 收到 `force_ask` 是否真的跳確認框（跑 `git commit --amend`），結果記進 decisions | 2026-11-28 |
 | 41 | `~/.gemini/config/plugins/` 12-17 被清空，Antigravity 版兩天沒裝沒人發現；查原因（檢查已加進 check-installed.sh） | 2026-12-19 |
+| 43 | 13 支 description 有沒加引號的 `EN: `，嚴格 YAML 會解析失敗（quick_validate 實測）；查 Antigravity 讀不讀得到 | 2026-12-20 |
 
 ## 加分
 
