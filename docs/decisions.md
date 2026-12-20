@@ -18,6 +18,12 @@
 
 ## hook 精簡（2026-11-06）
 
+- **2026-12-20**｜**guard-bash 的遞迴刪除：相對路徑先接上「所在資料夾」再認暫存區**，使用者指派（「你自己的臨時資料就不要擋」）。0.7.37／0.7.37-agy.1。
+  起因：`/private/tmp/claude-501/…/scratchpad/dofo-render/sheets` 用 `rm -rf sheets` 刪，hook 只看到 `sheets` 就問。
+  所在資料夾＝payload 的 `cwd`，同一條指令裡的 `cd 寫死路徑` 跟著換；cd 目標現在不存在、帶變數、`cd -`／`cd ~`／`popd`、子 shell 裡的 cd ＝不知道，照問。
+  只拿來認暫存區，不放寬可重生目錄名單；ssh 那頭不吃。
+  **刻意不收**：`if …; then cd <暫存區>; fi; rm -rf x`、`cd <暫存區> | …` 這類「cd 不一定生效」的寫法會被當成已 cd（解析器沒帶條件與管線）。
+  **翻案條件**：上述寫法造成一次誤刪 → 改成只認 `&&` 串起來的 cd。
 - **2026-12-19**｜**外部審查（astro）6 條修補：stash 放行收窄、載入檢查改讀 JSON、hook 安裝只寫 repo 內、ruleset 要查到 `harness-gate`、README 不抄 Antigravity 版號、安裝檢查移出 `run-all.sh`**，使用者指派。0.7.35／0.7.35-agy.1。
   - stash：一次 `apply` 只抵一次 `drop`，`pop` 不抵（`pop && drop`、`apply && drop && drop` 原本放行）。
     **刻意不收**：`apply stash@{1} && drop stash@{0}`（ref 不同）與 `apply ; drop`（不看前一步成敗）——真實指令有

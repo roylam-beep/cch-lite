@@ -25,7 +25,8 @@ async function main() {
   try {
     const payload = JSON.parse(await readStdin());
     if (typeof payload?.tool_input?.command !== 'string') return 0;
-    hit = classifyToolInput(payload.tool_input, configFromEnv(process.env));
+    // cwd：相對路徑的 `rm -rf sheets` 要知道是在哪裡刪，才認得出是不是暫存區。
+    hit = classifyToolInput(payload.tool_input, { ...configFromEnv(process.env), cwd: payload.cwd });
   } catch {
     return 0; // fail open，見 guard-bash-core.mjs 檔頭
   }

@@ -44,7 +44,7 @@ async function main() {
       console.log(PASS);
       return 0;
     }
-    const opts = configFromEnv(process.env);
+    const opts = { ...configFromEnv(process.env), cwd: payload?.cwd };
     if (typeof payload?.artifactDirectoryPath === 'string' && payload.artifactDirectoryPath) {
       const scratchRoot = posix.normalize(join(payload.artifactDirectoryPath, 'scratch'));
       opts.scratchPrefixes = [scratchRoot.endsWith('/') ? scratchRoot : `${scratchRoot}/`];

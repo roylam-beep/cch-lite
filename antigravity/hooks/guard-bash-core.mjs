@@ -22,7 +22,10 @@
 //     （起點路徑當目標；只刪空目錄 `-empty`、或 `-name` 全是 `.DS_Store`／`__pycache__` 這類垃圾檔名的放行）。
 //     **放行**（所有目標都符合才放）：(a) 暫存區——路徑先代入變數、解掉 `..`，
 //     再看是不是以 SCRATCHPAD_PREFIXES（或入口檔傳進 opts.scratchPrefixes 的，Antigravity 是
-//     `<artifactDirectoryPath>/scratch/`）開頭，或有一層**剛好**叫 `scratchpad`；
+//     `<artifactDirectoryPath>/scratch/`）開頭，或有一層**剛好**叫 `scratchpad`。
+//     相對路徑（`rm -rf sheets`）先接上「當下所在資料夾」再比：起點是入口檔傳進的 opts.cwd（payload 的 `cwd`），
+//     同一條指令裡的 `cd 寫死路徑` 會跟著換（子 shell 裡的 cd 出不來）；cd 的目標現在不存在、帶代不出來的變數、
+//     `cd -`／`cd ~`／`popd` ＝不知道在哪，照問。所在資料夾只拿來認暫存區，不放寬 (b)；
 //     (b) repo 內可重生目錄（DISPOSABLE_NAMES 與 `.tmp-*` 層名）。絕對路徑與帶 `..` 的相對路徑不吃 (b)。
 //     路徑裡的變數：**只代同一條指令裡寫死的**（`D=/tmp/claude-1/x; rm -rf "$D"`），不讀環境變數。
 //     旗標放在變數裡（`F=-rf; rm $F x`）也照代：代得出來、值都是 `-` 開頭的就當旗標判，好幾個可能的值取聯集。
@@ -63,6 +66,7 @@
 //
 // **解析失敗一律放行（fail open）**：壞掉時最糟是「攔不到」，而不是「所有 Bash 呼叫都死」。
 
+import { statSync } from 'node:fs';
 import { posix } from 'node:path';
 
 /** `a, b,,c` → ['a','b','c']。 */
@@ -422,6 +426,13 @@ class Scope {
     this.parent = parent;
     this.values = new Map();
     this.opaque = false;
+    this.cwd = undefined; // undefined＝沿用外層；null＝不知道在哪
+  }
+
+  /** 當下所在資料夾（絕對路徑）；null＝不知道。 */
+  dir() {
+    for (let s = this; s; s = s.parent) if (s.cwd !== undefined) return s.cwd;
+    return null;
   }
 
   /** 這個名字所有可能的值；回 null＝沒設過，或這一層跑過看不到內容的東西。 */
@@ -542,10 +553,29 @@ function trackRebinding(words, vars) {
   if (!words.length || !vars) return;
   const head = baseName(words[0]);
   const args = words.slice(1);
+  if (head === 'cd' || head === 'pushd' || head === 'popd') { vars.cwd = nextCwd(head, args, vars); return; }
   if (head === 'for' || head === 'select') { if (args[0]) vars.forget(args[0]); return; }
   if (REBINDERS.has(head)) { for (const a of args) if (NAME.test(a)) vars.forget(a); return; }
   if (head === 'printf') { const at = args.indexOf('-v'); if (at !== -1 && args[at + 1]) vars.forget(args[at + 1]); return; }
   if (OPAQUE.has(head)) vars.opaque = true;
+}
+
+/**
+ * `cd`／`pushd` 之後在哪個資料夾；null＝不知道。只認寫死的單一路徑，而且那個資料夾**現在就存在**——
+ * 不存在的話 cd 會失敗，`cd x; rm -rf y` 的 y 其實還是刪在原地。
+ */
+function nextCwd(head, args, vars) {
+  if (head === 'popd') return null;
+  const rest = args.filter((a) => !/^-[LPe@]+$/.test(a));
+  if (rest[0] === '--') rest.shift();
+  if (rest.length !== 1) return null;
+  const values = expansions(rest[0], vars, true);
+  const target = values?.length === 1 ? values[0] : null;
+  if (!target || /[$`]/.test(target) || target.startsWith('~') || target.startsWith('-') || target.startsWith('+')) return null;
+  const base = vars.dir();
+  const path = target.startsWith('/') ? posix.normalize(target) : base ? posix.resolve(base, target) : null;
+  if (!path) return null;
+  try { return statSync(path).isDirectory() ? path : null; } catch { return null; }
 }
 
 // ───────────────────────── 各類規則 ─────────────────────────
@@ -626,11 +656,13 @@ function looksScratchpad(path, scratchPrefixes = []) {
 }
 
 /** 一條**已經代完變數**的路徑可不可以放行。先解掉 `.` 與 `..` 再比。 */
-function disposablePath(text, extra, scratchPrefixes = []) {
+function disposablePath(text, extra, scratchPrefixes = [], cwd = null) {
   if (/[$`]/.test(text) || text.startsWith('~')) return false; // 還有沒代完的；`~` 一定在 repo 外
   const path = posix.normalize(text);
   if (looksScratchpad(path, scratchPrefixes)) return true;
   if (path.startsWith('/')) return false;
+  // 相對路徑接上所在資料夾再認一次暫存區（`cd <scratchpad>/x && rm -rf sheets`）。
+  if (cwd && looksScratchpad(posix.resolve(cwd, path), scratchPrefixes)) return true;
   const segments = path.split('/').filter(Boolean);
   if (segments.includes('..')) return false;
   return segments.some((seg) => DISPOSABLE_NAMES.has(seg) || extra.includes(seg) || TMP_SEGMENT.test(seg));
@@ -665,7 +697,8 @@ function remoteDisposablePath(text) {
  */
 export function disposableTarget(arg, extra = [], vars = null, remote = false, scratchPrefixes = []) {
   const paths = expansions(arg, vars, true);
-  return paths !== null && paths.every((path) => (remote ? remoteDisposablePath(path) : disposablePath(path, extra, scratchPrefixes)));
+  const cwd = remote ? null : vars?.dir?.() ?? null;
+  return paths !== null && paths.every((path) => (remote ? remoteDisposablePath(path) : disposablePath(path, extra, scratchPrefixes, cwd)));
 }
 
 /**
@@ -960,11 +993,11 @@ function classifyWords(words, inputs, opts, state) {
       if (!remoteCmd.length || SHELLS.has(baseName(remoteCmd[0]))) for (const input of inputs) remoteScripts.push(input.text);
     }
     for (const script of scripts) {
-      const hit = classifyCommand(script, opts, state.depth + 1);
+      const hit = classifyCommand(script, { ...opts, cwd: state.vars?.dir?.() ?? null }, state.depth + 1);
       if (hit) return hit;
     }
     for (const script of remoteScripts) {
-      const hit = classifyCommand(script, { ...opts, remote: true }, state.depth + 1);
+      const hit = classifyCommand(script, { ...opts, remote: true, cwd: null }, state.depth + 1);
       if (hit) return hit;
     }
   }
@@ -987,10 +1020,15 @@ function headVariants(words, vars) {
  * 照順序走過一條指令裡的每個簡單指令：剝掉外包、記變數，再把「從真正的指令開始的字」交給 visit。
  * visit 回非 undefined 的值就停下來把它傳回去。
  */
-function walkCommands(command, visit) {
+function walkCommands(command, visit, cwd = null) {
   const { commands, parents } = parseShell(command);
   const scopes = [];
-  const scopeOf = (id) => (scopes[id] ??= new Scope(parents[id] >= 0 ? scopeOf(parents[id]) : null));
+  const scopeOf = (id) => {
+    if (scopes[id]) return scopes[id];
+    const scope = new Scope(parents[id] >= 0 ? scopeOf(parents[id]) : null);
+    if (parents[id] < 0) scope.cwd = cwd;
+    return (scopes[id] = scope);
+  };
   for (const { words: raw, inputs, scope } of commands) {
     const vars = scopeOf(scope);
     for (const variant of headVariants(raw, vars)) {
@@ -1007,7 +1045,8 @@ function walkCommands(command, visit) {
 export function classifyCommand(command, opts = {}, depth = 0) {
   if (typeof command !== 'string') return null;
   const seen = { stashApplied: false }; // 同一條指令裡前面出現過的事（`git stash apply … && git stash drop`）
-  return walkCommands(command, (words, inputs, vars) => classifyWords(words, inputs, opts, { vars, depth, seen }));
+  const cwd = !opts.remote && typeof opts.cwd === 'string' && opts.cwd.startsWith('/') ? posix.normalize(opts.cwd) : null;
+  return walkCommands(command, (words, inputs, vars) => classifyWords(words, inputs, opts, { vars, depth, seen }), cwd);
 }
 
 /**

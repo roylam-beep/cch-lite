@@ -4,6 +4,8 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 
 import { classifyCommand, classifyToolInput, stripHeredocs, SCRATCHPAD_PREFIXES } from "../hooks/guard-bash-core.mjs";
@@ -158,6 +160,47 @@ test("scratchpad 內的遞迴刪除放行，混了非 scratchpad 路徑就擋", 
   assert.ok(classifyCommand("rm -rf"), "沒指定路徑也擋（可能是變數展開成空字串）");
   for (const hint of SCRATCHPAD_PREFIXES) {
     assert.equal(classifyCommand(`rm -rf ${hint}x/tmp`), null, `${hint} 應放行`);
+  }
+});
+
+test("相對路徑接上所在資料夾認暫存區：`cd <scratchpad>/x && rm -rf sheets` 放行（2026-12-20 實際誤擋）", () => {
+  // cd 的目標要真的存在才算數，所以這裡建一個真的暫存資料夾。
+  const root = mkdtempSync("/tmp/claude-guardtest-");
+  const work = join(root, "scratchpad", "dofo-render");
+  mkdirSync(join(work, "sheets"), { recursive: true });
+  try {
+    assert.equal(classifyCommand(`cd ${work} && rm -rf sheets`), null, "同一條指令 cd 進暫存區");
+    assert.equal(classifyCommand("rm -rf sheets", { cwd: work }), null, "所在資料夾本來就在暫存區（payload cwd）");
+    assert.equal(classifyCommand("cd dofo-render && rm -rf sheets", { cwd: join(root, "scratchpad") }), null, "相對 cd 接在 payload cwd 後面");
+    assert.equal(classifyCommand(`cd ${work}; bash -c 'rm -rf sheets'`), null, "bash -c 沿用外面的所在資料夾");
+
+    assert.ok(classifyCommand("rm -rf sheets"), "不知道在哪就照問");
+    assert.ok(classifyCommand("rm -rf sheets", { cwd: "/Users/x/repo" }), "所在資料夾不是暫存區照問");
+    assert.ok(classifyCommand(`cd ${work}/nope; rm -rf sheets`), "cd 的目標不存在＝cd 會失敗，照問");
+    assert.ok(classifyCommand(`(cd ${work}); rm -rf sheets`), "子 shell 裡的 cd 出不來");
+    assert.ok(classifyCommand(`cd ${work} && cd ~ && rm -rf sheets`), "cd ~ 之後不知道在哪");
+    assert.ok(classifyCommand(`cd ${work} && cd - && rm -rf sheets`), "cd - 之後不知道在哪");
+    assert.ok(classifyCommand(`cd ${work} && rm -rf ../../../../Users/x`), ".. 走出暫存區照問");
+    assert.ok(classifyCommand(`cd ${work} && ssh h 'rm -rf sheets'`), "ssh 那頭不吃本機的所在資料夾");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("入口檔把 payload 的 cwd 傳進去", () => {
+  const root = mkdtempSync("/tmp/claude-guardtest-");
+  const work = join(root, "scratchpad");
+  mkdirSync(work, { recursive: true });
+  const hook = new URL("../hooks/guard-bash.mjs", import.meta.url).pathname;
+  const run = (cwd) => spawnSync(process.execPath, [hook], {
+    input: JSON.stringify({ tool_name: "Bash", tool_input: { command: "rm -rf sheets" }, cwd }),
+    env: { ...process.env, CC_GUARD_BASH: undefined, CC_GUARD_BASH_ALLOW: undefined },
+  }).stdout.toString();
+  try {
+    assert.equal(run(work), "", "cwd 在暫存區放行");
+    assert.match(run("/Users/x/repo"), /"ask"/, "cwd 不在暫存區照問");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 
