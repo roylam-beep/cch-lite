@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 
@@ -182,6 +182,56 @@ test("相對路徑接上所在資料夾認暫存區：`cd <scratchpad>/x && rm -
     assert.ok(classifyCommand(`cd ${work} && cd - && rm -rf sheets`), "cd - 之後不知道在哪");
     assert.ok(classifyCommand(`cd ${work} && rm -rf ../../../../Users/x`), ".. 走出暫存區照問");
     assert.ok(classifyCommand(`cd ${work} && ssh h 'rm -rf sheets'`), "ssh 那頭不吃本機的所在資料夾");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("覆核補的：env -C／sudo -D 換資料夾不吃所在資料夾；mkdir 過的資料夾 cd 得進去", () => {
+  const root = mkdtempSync("/tmp/claude-guardtest-");
+  const work = join(root, "scratchpad", "w");
+  mkdirSync(work, { recursive: true });
+  try {
+    for (const cmd of [
+      `cd ${work} && env -C /Users/x rm -rf docs`,
+      `cd ${work} && env --chdir=/Users/x rm -rf docs`,
+      `cd ${work} && sudo -D /Users/x rm -rf docs`,
+      `cd ${work} && sudo --chdir=/Users/x rm -rf docs`,
+      `cd ${work} && env -C /Users/x bash -c 'rm -rf docs'`,
+    ]) assert.ok(classifyCommand(cmd), `應問：${cmd}`);
+    assert.ok(classifyCommand("env -C /Users/x rm -rf docs", { cwd: work }), "payload cwd 在暫存區也一樣");
+    assert.equal(classifyCommand(`mkdir -p ${work}/new && cd ${work}/new && rm -rf sheets`), null, "前面 mkdir 過的算存在");
+    assert.equal(classifyCommand("mkdir out && cd out && rm -rf sheets", { cwd: work }), null, "相對 mkdir 也算");
+    assert.ok(classifyCommand(`mkdir -p /Users/x/new && cd /Users/x/new && rm -rf sheets`), "mkdir 在暫存區外照問");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("暫存區裡的獨立 git repo：只動本機的 git 操作放行，force push 照問，worktree 不算", () => {
+  const root = mkdtempSync("/tmp/claude-guardtest-");
+  const repo = join(root, "scratchpad", "clone");
+  const wt = join(root, "scratchpad", "wt");
+  mkdirSync(join(repo, ".git"), { recursive: true });
+  mkdirSync(join(repo, "sub"), { recursive: true });
+  mkdirSync(wt, { recursive: true });
+  writeFileSync(join(wt, ".git"), "gitdir: /Users/x/repo/.git/worktrees/wt\n");
+  try {
+    for (const cmd of ["git reset --hard", "git checkout .", "git clean -fd", "git stash drop", "git rebase main", "git commit --amend -m x", "git branch -D x"]) {
+      assert.equal(classifyCommand(cmd, { cwd: repo }), null, `暫存區 repo 應放行：${cmd}`);
+      assert.equal(classifyCommand(`cd ${repo} && ${cmd}`), null, `cd 進去也放行：${cmd}`);
+      assert.ok(classifyCommand(cmd, { cwd: "/Users/x/repo" }), `正式 repo 照問：${cmd}`);
+      assert.ok(classifyCommand(cmd, { cwd: wt }), `暫存區裡的 worktree 照問：${cmd}`);
+    }
+    assert.equal(classifyCommand("git reset --hard", { cwd: join(repo, "sub") }), null, "repo 子資料夾也算");
+    assert.equal(classifyCommand(`git -C ${repo} reset --hard`), null, "git -C 指到暫存區 repo");
+    assert.ok(classifyCommand("git -C /Users/x/repo reset --hard", { cwd: repo }), "git -C 指到別處照問");
+    assert.ok(classifyCommand("git --git-dir=/Users/x/repo/.git reset --hard", { cwd: repo }), "--git-dir 照問");
+    assert.ok(classifyCommand("GIT_DIR=/Users/x/repo/.git git reset --hard", { cwd: repo }), "GIT_DIR= 照問");
+    assert.ok(classifyCommand("export GIT_DIR=/Users/x/repo/.git; git reset --hard", { cwd: repo }), "export GIT_DIR 照問");
+    assert.ok(classifyCommand("env -C /Users/x/repo git reset --hard", { cwd: repo }), "env -C 換到別處照問");
+    assert.ok(classifyCommand("git push --force", { cwd: repo }), "force push 動到遠端，照問");
+    assert.ok(classifyCommand("git commit --no-verify -m x", { cwd: repo }), "no-verify 照問");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

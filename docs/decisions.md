@@ -22,6 +22,11 @@
   起因：`/private/tmp/claude-501/…/scratchpad/dofo-render/sheets` 用 `rm -rf sheets` 刪，hook 只看到 `sheets` 就問。
   所在資料夾＝payload 的 `cwd`，同一條指令裡的 `cd 寫死路徑` 跟著換；cd 目標現在不存在、帶變數、`cd -`／`cd ~`／`popd`、子 shell 裡的 cd ＝不知道，照問。
   只拿來認暫存區，不放寬可重生目錄名單；ssh 那頭不吃。
+  覆核後補：同一條指令前面 `mkdir` 過的資料夾算存在；`env -C`／`sudo -D`／`--chdir`／`GIT_DIR=` 換過資料夾的指令，所在資料夾不算數。
+  使用者追加「暫存檔的改動 or move 不要擋，只擋正式內容」：repo 整個在暫存區、`.git` 是資料夾時，只動本機的 git 類別
+  （reset／丟改動／clean／刪 stash／rebase／amend／`branch -D`）放行；force push、`--no-verify` 照問；暫存區裡的 worktree／submodule 不算（分支與 stash 共用正式 repo）。
+  `mv` 本來就不擋；Claude artifact 走 artifact 工具、不經 Bash，這支 hook 管不到。
+  **已知沒收**：`rm -rf /private/tmp/claude-501`（整個暫存根目錄，含別的 session）比對前綴會放行，這次之前就是如此。
   **刻意不收**：`if …; then cd <暫存區>; fi; rm -rf x`、`cd <暫存區> | …` 這類「cd 不一定生效」的寫法會被當成已 cd（解析器沒帶條件與管線）。
   **翻案條件**：上述寫法造成一次誤刪 → 改成只認 `&&` 串起來的 cd。
 - **2026-12-19**｜**外部審查（astro）6 條修補：stash 放行收窄、載入檢查改讀 JSON、hook 安裝只寫 repo 內、ruleset 要查到 `harness-gate`、README 不抄 Antigravity 版號、安裝檢查移出 `run-all.sh`**，使用者指派。0.7.35／0.7.35-agy.1。

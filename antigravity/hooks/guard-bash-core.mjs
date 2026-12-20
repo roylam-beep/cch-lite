@@ -11,6 +11,9 @@
 // 所以 `echo git push --force`、commit 訊息裡提到 `--amend` 不會命中（那些字不在指令位置）。
 // 命中＝classifyToolInput 回 {rule, why, hint, key}，入口檔轉成該平台的確認框：**使用者按允許才執行**、按拒絕就不跑。
 // 指令欄位認 `command`（Claude Code）與 `CommandLine`／`commandLine`（Antigravity）。
+//   **暫存區裡的 git repo**：repo 整個在暫存區、而且 `.git` 是資料夾（不是指回正式 repo 的 worktree／submodule）時，
+//   下面只動本機 repo 的 reset／丟改動／clean／刪 stash／rebase／amend／`branch -D` 都放行（SCRATCH_GIT_KEYS）；
+//   force push、`--no-verify` 照問。作用的資料夾＝所在資料夾＋`git -C`；帶 `--git-dir`／`--work-tree`／`GIT_DIR` 不算。
 //   · `git push --force`／`-f`／`--force-with-lease`／`--mirror`／refspec 前面帶 `+`（`+main`）— 改寫遠端歷史。
 //     **無例外**。刪遠端分支（`--delete`／`:branch`）不擋：已合併的分支刪了什麼都沒丟。
 //   · `git reset` 帶 mode 旗標（`--hard`／`--soft`／`--mixed`／`--keep`／`--merge`）— 丟改動或抹 commit
@@ -24,8 +27,9 @@
 //     再看是不是以 SCRATCHPAD_PREFIXES（或入口檔傳進 opts.scratchPrefixes 的，Antigravity 是
 //     `<artifactDirectoryPath>/scratch/`）開頭，或有一層**剛好**叫 `scratchpad`。
 //     相對路徑（`rm -rf sheets`）先接上「當下所在資料夾」再比：起點是入口檔傳進的 opts.cwd（payload 的 `cwd`），
-//     同一條指令裡的 `cd 寫死路徑` 會跟著換（子 shell 裡的 cd 出不來）；cd 的目標現在不存在、帶代不出來的變數、
-//     `cd -`／`cd ~`／`popd` ＝不知道在哪，照問。所在資料夾只拿來認暫存區，不放寬 (b)；
+//     同一條指令裡的 `cd 寫死路徑` 會跟著換（子 shell 裡的 cd 出不來）；cd 的目標現在不存在（同一條指令前面
+//     `mkdir` 過的算存在）、帶代不出來的變數、`cd -`／`cd ~`／`popd` ＝不知道在哪，照問。
+//     `env -C`／`sudo -D`／`--chdir`／`GIT_DIR=` 換過資料夾的那個指令，所在資料夾不算數。所在資料夾只拿來認暫存區，不放寬 (b)；
 //     (b) repo 內可重生目錄（DISPOSABLE_NAMES 與 `.tmp-*` 層名）。絕對路徑與帶 `..` 的相對路徑不吃 (b)。
 //     路徑裡的變數：**只代同一條指令裡寫死的**（`D=/tmp/claude-1/x; rm -rf "$D"`），不讀環境變數。
 //     旗標放在變數裡（`F=-rf; rm $F x`）也照代：代得出來、值都是 `-` 開頭的就當旗標判，好幾個可能的值取聯集。
@@ -427,6 +431,13 @@ class Scope {
     this.values = new Map();
     this.opaque = false;
     this.cwd = undefined; // undefined＝沿用外層；null＝不知道在哪
+    this.made = parent ? null : new Set(); // 同一條指令裡 `mkdir` 過的資料夾（只記在最外層）
+  }
+
+  root() {
+    let s = this;
+    while (s.parent) s = s.parent;
+    return s;
   }
 
   /** 當下所在資料夾（絕對路徑）；null＝不知道。 */
@@ -503,10 +514,12 @@ function assign(word, vars) {
  */
 function unwrap(words, vars) {
   let rest = words;
+  let moved = false; // 這個指令換到別的資料夾（或別的 git repo）跑：所在資料夾不算數
   for (let guard = 0; rest.length && guard < 30; guard += 1) {
     let k = 0;
     while (k < rest.length && (ASSIGNMENT.test(rest[k]) || ARRAY_ASSIGNMENT.test(rest[k]))) k += 1;
     if (k > 0) {
+      if (k < rest.length && rest.slice(0, k).some((w) => /^GIT_(DIR|WORK_TREE)=/.test(w))) moved = true;
       if (k === rest.length) {
         for (const w of rest) {
           const array = ARRAY_ASSIGNMENT.exec(w);
@@ -543,9 +556,12 @@ function unwrap(words, vars) {
     k = 1;
     while (k < rest.length && rest[k].startsWith('-') && rest[k] !== '--') k += spec.valued?.includes(rest[k]) ? 2 : 1;
     if (rest[k] === '--') k += 1;
+    // `env -C /x rm …`／`sudo -D /x rm …`：換到別的資料夾跑。
+    const chdir = head === 'env' ? /^(-C|--chdir)/ : head === 'sudo' ? /^(-D|--chdir)/ : null;
+    if (chdir && rest.slice(1, k).some((t) => chdir.test(t))) moved = true;
     rest = rest.slice(k + (spec.positional ?? 0));
   }
-  return rest;
+  return moved ? Object.assign(rest.slice(), { moved: true }) : rest;
 }
 
 /** 這個指令會不會改掉變數：會的話把名字標成代不出來，免得後面的 `rm -rf "$S"` 拿舊值去判。 */
@@ -553,30 +569,72 @@ function trackRebinding(words, vars) {
   if (!words.length || !vars) return;
   const head = baseName(words[0]);
   const args = words.slice(1);
-  if (head === 'cd' || head === 'pushd' || head === 'popd') { vars.cwd = nextCwd(head, args, vars); return; }
+  if (head === 'cd' || head === 'pushd' || head === 'popd') { vars.cwd = words.moved ? null : nextCwd(head, args, vars); return; }
+  if (head === 'mkdir' && !words.moved) {
+    for (const a of args) if (!a.startsWith('-')) { const p = literalPath(a, vars); if (p) vars.root().made.add(p); }
+    return;
+  }
   if (head === 'for' || head === 'select') { if (args[0]) vars.forget(args[0]); return; }
   if (REBINDERS.has(head)) { for (const a of args) if (NAME.test(a)) vars.forget(a); return; }
   if (head === 'printf') { const at = args.indexOf('-v'); if (at !== -1 && args[at + 1]) vars.forget(args[at + 1]); return; }
   if (OPAQUE.has(head)) vars.opaque = true;
 }
 
+/** 寫死的單一路徑 → 絕對路徑（相對的接上所在資料夾）；代不出來、`~`、`-`／`+` 開頭回 null。 */
+function literalPath(arg, vars, base = vars?.dir?.() ?? null) {
+  const values = expansions(arg, vars, true);
+  const target = values?.length === 1 ? values[0] : null;
+  if (!target || /[$`]/.test(target) || /^[~+-]/.test(target)) return null;
+  if (target.startsWith('/')) return posix.normalize(target);
+  return base ? posix.resolve(base, target) : null;
+}
+
 /**
- * `cd`／`pushd` 之後在哪個資料夾；null＝不知道。只認寫死的單一路徑，而且那個資料夾**現在就存在**——
- * 不存在的話 cd 會失敗，`cd x; rm -rf y` 的 y 其實還是刪在原地。
+ * `cd`／`pushd` 之後在哪個資料夾；null＝不知道。只認寫死的單一路徑，而且那個資料夾**現在就存在**，
+ * 或同一條指令前面 `mkdir` 過——都不是的話 cd 會失敗，`cd x; rm -rf y` 的 y 其實還是刪在原地。
  */
 function nextCwd(head, args, vars) {
   if (head === 'popd') return null;
   const rest = args.filter((a) => !/^-[LPe@]+$/.test(a));
   if (rest[0] === '--') rest.shift();
   if (rest.length !== 1) return null;
-  const values = expansions(rest[0], vars, true);
-  const target = values?.length === 1 ? values[0] : null;
-  if (!target || /[$`]/.test(target) || target.startsWith('~') || target.startsWith('-') || target.startsWith('+')) return null;
-  const base = vars.dir();
-  const path = target.startsWith('/') ? posix.normalize(target) : base ? posix.resolve(base, target) : null;
+  const path = literalPath(rest[0], vars);
   if (!path) return null;
+  if (vars.root().made.has(path)) return path;
   try { return statSync(path).isDirectory() ? path : null; } catch { return null; }
 }
+
+/**
+ * git 指令實際作用在哪個資料夾：所在資料夾，`-C` 會接著換；帶 `--git-dir`／`--work-tree`、
+ * 或同一條指令設過 `GIT_DIR`／`GIT_WORK_TREE` ＝不知道（null）。
+ */
+function gitWorkDir(words, here, vars) {
+  let dir = here;
+  for (let k = 1; k < words.length; k += 1) {
+    const t = words[k];
+    if (/^--(git-dir|work-tree)(=|$)/.test(t)) return null;
+    if (t === '-C') { dir = literalPath(words[k + 1] ?? '', vars, dir); if (!dir) return null; k += 1; continue; }
+    if (GIT_VALUED.has(t)) { k += 1; continue; }
+    if (!t.startsWith('-')) break;
+  }
+  if (['GIT_DIR', 'GIT_WORK_TREE'].some((n) => vars?.candidates(n))) return null;
+  return dir;
+}
+
+/**
+ * 這個資料夾所屬的 git repo 整個放在暫存區、而且是獨立 repo（`.git` 是資料夾）。
+ * `.git` 是檔案＝worktree／submodule，分支與 stash 跟暫存區外的正式 repo 共用，不算。
+ */
+function scratchRepo(dir, scratchPrefixes) {
+  if (!dir || !looksScratchpad(dir, scratchPrefixes)) return false;
+  for (let d = dir; ; d = posix.dirname(d)) {
+    try { return statSync(posix.join(d, '.git')).isDirectory() && looksScratchpad(d, scratchPrefixes); } catch { /* 往上找 */ }
+    if (d === '/') return false;
+  }
+}
+
+/** 只動本機 repo 的 git 類別。repo 整個在暫存區時放行；force-push、no-verify 動到遠端或閘，照問。 */
+const SCRATCH_GIT_KEYS = new Set(['reset', 'discard', 'clean', 'stash-drop', 'rebase', 'amend', 'branch-force']);
 
 // ───────────────────────── 各類規則 ─────────────────────────
 
@@ -695,9 +753,9 @@ function remoteDisposablePath(text) {
  * **代不出來的變數一律不放行**：`$DIR/build` 不知道 `$DIR` 是哪裡，空字串時就是 `/build`。
  * 變數有好幾個可能的值時，**每一個**都要過關。vars 不給＝字面上有變數就不放行。
  */
-export function disposableTarget(arg, extra = [], vars = null, remote = false, scratchPrefixes = []) {
+export function disposableTarget(arg, extra = [], vars = null, remote = false, scratchPrefixes = [], here = undefined) {
   const paths = expansions(arg, vars, true);
-  const cwd = remote ? null : vars?.dir?.() ?? null;
+  const cwd = remote ? null : here !== undefined ? here : vars?.dir?.() ?? null;
   return paths !== null && paths.every((path) => (remote ? remoteDisposablePath(path) : disposablePath(path, extra, scratchPrefixes, cwd)));
 }
 
@@ -798,10 +856,14 @@ function classifyWords(words, inputs, opts, state) {
   if (!words.length) return null;
   const head = baseName(words[0]);
   const allow = opts.allow ?? new Set();
-  // 使用者在 CC_GUARD_BASH_ALLOW 放行的類別直接跳過，繼續判下一類（同一段可能同時命中兩類）。
-  const block = (key, hit) => (allow.has(key) ? null : { key, ...hit });
-
   const git = head === 'git' ? gitParts(words) : null;
+  // 所在資料夾：`env -C`／`sudo -D`／`GIT_DIR=` 換過的不算數。
+  const here = words.moved ? null : state.vars?.dir?.() ?? null;
+  const scratchGit = Boolean(git) && scratchRepo(gitWorkDir(words, here, state.vars), opts.scratchPrefixes ?? []);
+  // 使用者在 CC_GUARD_BASH_ALLOW 放行的類別直接跳過，繼續判下一類（同一段可能同時命中兩類）。
+  // repo 整個在暫存區時，只動本機 repo 的 git 類別也跳過。
+  const block = (key, hit) => (allow.has(key) || (scratchGit && SCRATCH_GIT_KEYS.has(key)) ? null : { key, ...hit });
+
   const sub = git?.sub;
   const args = git?.args ?? [];
   const AUTHORIZE = '確定要做就按允許';
@@ -936,7 +998,7 @@ function classifyWords(words, inputs, opts, state) {
   const deleteRule = rm ? (rm.force ? 'rm -rf' : 'rm -r') : 'find -delete';
   if (targets) {
     const extra = opts.disposable ?? [];
-    const blocked = targets.filter((t) => !disposableTarget(t, extra, state.vars, opts.remote === true, opts.scratchPrefixes ?? []));
+    const blocked = targets.filter((t) => !disposableTarget(t, extra, state.vars, opts.remote === true, opts.scratchPrefixes ?? [], here));
     if (blocked.length > 0 || targets.length === 0) {
       const unknown = blocked.some((t) => (expansions(t, state.vars, true) ?? ['$']).some((path) => /[$`]/.test(path)));
       const hit = opts.remote === true ? block('rm', {
@@ -993,7 +1055,7 @@ function classifyWords(words, inputs, opts, state) {
       if (!remoteCmd.length || SHELLS.has(baseName(remoteCmd[0]))) for (const input of inputs) remoteScripts.push(input.text);
     }
     for (const script of scripts) {
-      const hit = classifyCommand(script, { ...opts, cwd: state.vars?.dir?.() ?? null }, state.depth + 1);
+      const hit = classifyCommand(script, { ...opts, cwd: here }, state.depth + 1);
       if (hit) return hit;
     }
     for (const script of remoteScripts) {
