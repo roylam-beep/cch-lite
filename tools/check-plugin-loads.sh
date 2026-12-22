@@ -10,7 +10,7 @@
 #
 # 讀 `claude plugin list --json`（2026-12-19 實測欄位：id、scope、version、enabled、errors），不 grep 文字：
 # 舊版只找 `failed to load` 字樣，停用（disabled）會被當成 OK、`claude` 執行失敗會被當成「沒裝」，
-# 兩種都退 0——hook 根本沒跑，快閘照樣綠（2026-12-19 外部審查實測）。
+# 兩種都退 0——外掛根本沒載入，快閘照樣綠（2026-12-19 外部審查實測）。
 # 只有「有一筆 enabled、沒有一筆帶 errors」才算 OK。`<名>@synced` 那筆是 claude.ai 同步來、
 # 被本機設定蓋掉的複本，不算（它的 errors 是「ignored: locked by managed settings」，不是載入失敗）。
 #
@@ -39,13 +39,13 @@ if not mine:
     print("SKIP"); sys.exit(0)
 broken = [r for r in mine if r.get("errors")]
 if broken:
-    print("FAIL：%s 載入失敗——hook 與 command 全部沒生效" % name)
+    print("FAIL：%s 載入失敗——command 全部沒生效" % name)
     for r in broken:
         print("  %s（%s）：%s" % (r.get("id"), r.get("scope"), "；".join(map(str, r["errors"]))))
     sys.exit(1)
 on = [r for r in mine if r.get("enabled") is True]
 if not on:
-    print("FAIL：%s 有裝但停用（%s）——hook 沒在跑。要啟用：claude plugin enable %s" % (
+    print("FAIL：%s 有裝但停用（%s）——command 都叫不到。要啟用：claude plugin enable %s" % (
         name, "、".join("%s %s" % (r.get("id"), r.get("scope")) for r in mine), mine[0].get("id")))
     sys.exit(1)
 print("OK（%s enabled：%s）" % (name, "、".join("%s %s" % (r.get("scope"), r.get("version")) for r in on)))

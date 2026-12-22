@@ -22,7 +22,7 @@ run; [ $RC = 1 ] && echo "$OUT" | grep -q "不存在" && echo "$OUT" | grep -q "
 mkdir -p "$DST"; cp -R "$ROOT/antigravity/." "$DST/"
 run; [ $RC = 0 ] && echo "$OUT" | grep -q "AGY_INSTALLED OK" && ok "一致 → OK" || bad "一致：$RC $OUT"
 
-rm "$DST/hooks.json"
-run; [ $RC = 1 ] && echo "$OUT" | grep -q "hooks.json" && ok "少檔 → FAIL 並列出" || bad "少檔：$RC $OUT"
+rm "$DST/plugin.json"
+run; [ $RC = 1 ] && echo "$OUT" | grep -q "plugin.json" && ok "少檔 → FAIL 並列出" || bad "少檔：$RC $OUT"
 
 [ "$FAIL" = 0 ] && echo "AGY_INSTALLED_TEST OK（4 項）" || { echo "AGY_INSTALLED_TEST FAIL"; exit 1; }

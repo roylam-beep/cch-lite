@@ -1,7 +1,7 @@
 #!/bin/sh
 # 發布後跑（bump → push → `claude plugin update` → 重開 session 之後）：本機裝的 cch-lite 載入了沒、跟 repo 一致沒；
 # Antigravity 那份（~/.gemini）在不在、跟 repo 一致沒。
-# 不放進 run-all.sh：改了 hooks/ 還沒 push 時，安裝的那份一定還是舊的，放進去只會把開發中的測試整包卡掉。
+# 不放進 run-all.sh：改了 tools/ 還沒 push 時，安裝的那份一定還是舊的，放進去只會把開發中的測試整包卡掉。
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 RC=0
 echo "── plugin loads ──"

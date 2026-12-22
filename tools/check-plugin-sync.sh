@@ -1,5 +1,5 @@
 #!/bin/sh
-# 裝著的 hook 是不是本 repo 的當前內容？
+# 裝著的外掛是不是本 repo 的當前內容？（本 repo 0.8.0 起沒有 `hooks/`；安裝的那份還有＝舊版的攔指令 hook 還在跑，要紅）
 #
 # **只比 `hooks/` 與 `tools/`，不比 `commands/`／`templates/`。** 理由是實測出來的兩種行為：
 #   · **command 走原始 repo**：改了 `commands/` 的本文，不 bump、不 update，新呼叫通常就生效；
@@ -16,11 +16,11 @@
 #     新增 `cc-cursor.md` 沒 bump，快取 0.3.2 沒有這檔，session 的 skill 清單也不出現）。
 #     所以 `commands/` 只比檔名，不比內容。
 #
-# 改了 hooks/ 或 tools/ 之後怎麼更新：見 README「改了 command 通常就生效；改了 hook 要 bump」
+# 改了 tools/ 之後怎麼更新：見 README「改了 command 通常就生效；改了 tools 要 bump」
 # （2026-12-14 起帳號層、專案層都從 GitHub 裝：先 bump、push，再 `claude plugin update`，再重開 session）。
 # 所以還沒 push 時這支必紅——由 `test/check-installed.sh` 在發布後跑，不放進 `run-all.sh`。
 # 上面「command 走原始 repo」的實測是帳號層還讀本機資料夾時做的；改從 GitHub 裝之後 command 本文
-# 是不是改讀快取、要不要比內容，還沒驗（BACKLOG #34／#36）。
+# 是不是改讀快取、要不要比內容，還沒驗（BACKLOG #36）。
 #   · [需確認] bump plugin.json 的 version 對專案層是否仍必要，也未驗。
 #
 # **每一筆安裝都比**：同一個 plugin 可以同時裝在帳號層與好幾個專案層（各自釘各自的版本），

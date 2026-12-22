@@ -1,5 +1,5 @@
 #!/bin/sh
-# tools/check-plugin-sync.sh 的測試：造一個假的家目錄（假安裝紀錄＋假的安裝複本）真的跑，不讀檔猜行為。八項：
+# tools/check-plugin-sync.sh 的測試：造一個假的家目錄（假安裝紀錄＋假的安裝複本）真的跑，不讀檔猜行為。九項：
 #   1. 帳號層＋專案層都和 repo 一致 → 退 0，兩筆都印 OK
 #   2. 帳號層一致、某專案層是舊版 → 退 1，印出那個專案路徑與 `--scope project`（BACKLOG #17 的假綠）
 #   3. 只有帳號層是舊版 → 退 1，印 `--scope user`
@@ -8,6 +8,7 @@
 #   6. 沒有安裝紀錄／這個 plugin 沒裝 → 跳過，退 0
 #   7. 安裝紀錄不是合法 JSON → 明講「讀不懂安裝紀錄」並退 1，不印 traceback（BACKLOG #29）
 #   8. 安裝紀錄是 JSON 但 plugins 不是物件 → 同上
+#   9. 安裝的那份還留著 repo 已拆掉的 hooks/ → 退 1（0.8.0 拆掉攔指令 hook，舊版還在跑要看得出來）
 # 用 HOME 指到暫存目錄：那支讀的是 `$HOME/.claude/plugins/installed_plugins.json`，不必為了測試加開關。
 set -e
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
@@ -19,10 +20,11 @@ bad() { echo "  ✘ $1"; FAIL=1; }
 
 copy() {  # $1 目的地：一份和 repo 一致的安裝複本
   mkdir -p "$1"
-  cp -R "$ROOT/hooks" "$ROOT/tools" "$ROOT/commands" "$1/"
+  cp -R "$ROOT/tools" "$ROOT/commands" "$1/"
 }
 GOOD="$TMP/cache/good"; copy "$GOOD"
-OLD="$TMP/cache/old";   copy "$OLD"; echo "// 舊版" >> "$OLD/hooks/guard-bash.mjs"
+OLD="$TMP/cache/old";   copy "$OLD"; echo "# 舊版" >> "$OLD/tools/check_docs.py"
+LEFT="$TMP/cache/left"; copy "$LEFT"; mkdir "$LEFT/hooks"; echo "{}" > "$LEFT/hooks/hooks.json"
 mkdir -p "$TMP/proj-a" "$TMP/proj with space"
 
 record() {  # 參數：一筆一個 "scope|projectPath|installPath|version"
@@ -67,6 +69,11 @@ run
 [ "$RC" = 1 ] && echo "$OUT" | grep -q "專案層 $TMP/proj with space）" \
   && ok "專案路徑有空白 → 欄位沒切錯" || bad "路徑有空白：rc=$RC $OUT"
 
+record "user||$LEFT|9.9.8"
+run
+[ "$RC" = 1 ] && echo "$OUT" | grep -q "PLUGIN_SYNC FAIL（cch-lite 9.9.8｜帳號層" \
+  && ok "安裝的那份還留著 hooks/ → 紅" || bad "殘留 hooks/：rc=$RC $OUT"
+
 rm -f "$TMP/home/.claude/plugins/installed_plugins.json"
 run; A="$RC|$OUT"
 echo '{"version":2,"plugins":{}}' > "$TMP/home/.claude/plugins/installed_plugins.json"
@@ -84,4 +91,4 @@ run
 [ "$RC" = 1 ] && echo "$OUT" | grep -q "讀不懂安裝紀錄" && ! echo "$OUT" | grep -q Traceback \
   && ok "plugins 不是物件 → 紅，明講讀不懂，無 traceback" || bad "plugins 不是物件：rc=$RC $OUT"
 
-[ "$FAIL" = 0 ] && echo "PLUGIN_SYNC_TEST OK（8 項）" || { echo "PLUGIN_SYNC_TEST FAIL"; exit 1; }
+[ "$FAIL" = 0 ] && echo "PLUGIN_SYNC_TEST OK（9 項）" || { echo "PLUGIN_SYNC_TEST FAIL"; exit 1; }

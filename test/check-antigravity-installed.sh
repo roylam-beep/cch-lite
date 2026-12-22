@@ -7,7 +7,7 @@ DST="$HOME/.gemini/config/plugins/cch-lite"
 FIX="rsync -a --delete --exclude .DS_Store \"$ROOT/antigravity/\" \"$DST/\""
 [ -d "$HOME/.gemini" ] || { echo "AGY_INSTALLED 跳過（這台沒有 ~/.gemini）"; exit 0; }
 if [ ! -d "$DST" ]; then
-  echo "AGY_INSTALLED FAIL：$DST 不存在——Antigravity 裡沒有 cch-lite（保護與 cc-* 都沒有）"
+  echo "AGY_INSTALLED FAIL：$DST 不存在——Antigravity 裡沒有 cch-lite（cc-* 都叫不到）"
   echo "→ $FIX"; echo "  然後在 Antigravity 開新對話"; exit 1
 fi
 DIFF="$(diff -rq -x .DS_Store "$ROOT/antigravity" "$DST" 2>&1)"

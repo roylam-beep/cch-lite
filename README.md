@@ -1,6 +1,6 @@
 # cch-lite
 
-Claude Code 專用的**輕量**開發治理層（harness）：skill 家族、hook、閘、安裝器，包成一個 plugin。
+Claude Code 專用的**輕量**開發治理層（harness）：skill 家族、閘、安裝器，包成一個 plugin。**不帶任何會攔指令或跳確認框的 hook**（2026-12-22 起，見 `docs/decisions.md`）。
 開發、SEO、行銷 repo 通用；流程要快，多留空間給模型自己發揮。
 目標一句話：**任何 repo 裝上它，開發流程長得一樣，而且每條規則都說得出它防的是哪個失敗。**
 
@@ -15,14 +15,11 @@ Claude Code 專用的**輕量**開發治理層（harness）：skill 家族、hoo
 .claude-plugin/marketplace.json marketplace 宣告（GitHub 或本機目錄都從這裡裝）
 commands/cc-*.md                skill 家族（**唯一一份**，帳號層已清空）
 agents/reviewer.md              唯讀審查子 agent（`cch-lite:reviewer`），/cc-gate 派它
-hooks/hooks.json                plugin 掛哪些 hook 以這檔為準
-hooks/guard-bash.mjs            PreToolUse(Bash) 入口：不可逆指令與遠端寫入跳確認框，使用者按允許才跑（fail open）
-hooks/guard-bash-core.mjs       上面那支的判斷核心；antigravity/hooks/ 有一份逐字複本
 templates/                      /cch-lite:cc-setup 安裝進 repo 的骨架（複製，不 symlink）
 tools/check_docs.py             文件水位與死指標六類判定（pre-commit 掛這支）
 tools/install-hooks.sh          把 templates/hooks/ 裝進當前 repo 的 .git/hooks/
 tools/check-plugin-loads.sh     plugin 真的載入了嗎（validate 驗不出載入期錯誤）
-tools/check-plugin-sync.sh      跑著的 hook 是不是當前版本
+tools/check-plugin-sync.sh      裝著的那份是不是當前版本
 tools/skill-usage-count.py      /cc-map 第 2 步數 skill 被叫幾次的腳本；antigravity/tools/ 有一份逐字複本
 test/run-all.sh                 本 repo 的整包閘（只驗 repo 內容）
 test/check-installed.sh         發布後驗本機安裝：載入了、跟 repo 一致
@@ -46,7 +43,6 @@ rsync -a --delete antigravity/ ~/.gemini/config/plugins/cch-lite/   # repo → �
 ### 防什麼
 
 Antigravity 版只存在某一台機器的設定資料夾裡、沒有版控：改壞了退不回去，重新產生時修過的地方會整包消失。
-`test/guard-bash-antigravity.test.mjs` 另外守兩條：兩份 `guard-bash-core.mjs` 逐字相同；hook 每次都要印出帶 `decision` 的答案（由來見 `docs/decisions.md`）。
 主版 skill 改了、Antigravity 那支還沒跟：`sh test/antigravity-sync.test.sh` 印警告；補完跑 `sh test/antigravity-sync.test.sh --record <名稱>`。
 
 ## 安裝（別的機器、別人）
@@ -58,9 +54,9 @@ claude plugin install cch-lite@cch-lite
 
 裝完重開 session，在要用的 repo 打 `/cch-lite:cc-setup` 鋪骨架。前提：
 
-- macOS 或 Linux（hook 用 POSIX `sh`），PATH 上有 `node`、`git`、`python3`（沒有 `python3` 時 pre-commit 會放行，CI 照跑）。
+- macOS 或 Linux（腳本用 POSIX `sh`），PATH 上有 `node`、`git`、`python3`（沒有 `python3` 時 pre-commit 會放行，CI 照跑）。
 - 只支援 GitHub：CI 範本用 `gh` 或 GitHub MCP。
-- 設了 `CLAUDE_CONFIG_DIR` 的話，hook 與 `check_docs.py` 會改讀那個目錄。
+- 設了 `CLAUDE_CONFIG_DIR` 的話，`check_docs.py` 會改讀那個目錄。
 
 ## 怎麼跑
 
@@ -72,15 +68,15 @@ sh tools/install-hooks.sh                           # 裝 git hook
 claude plugin eval . --runs 1 --max-cost-usd 4 --no-publish   # 改了 commands/ 之後想看模型有沒有照做才跑：6 題，裝與不裝外掛各一次（2026-12-20 實跑約 1.2 美元；單次結果會抖，要比較就拿掉 --runs 1 用預設 3 次）
 ```
 
-## 改了 command 通常就生效；改了 hook 要 bump
+## 改了 command 通常就生效；改了 tools 要 bump
 
 同一個 plugin 兩種行為（實測，見 `docs/decisions.md`）：
 
 | 改了什麼 | 怎麼生效 |
 |---|---|
 | `commands/`、`templates/` 的本文 | 通常下一次呼叫就生效；同 session 已叫過的 skill 再叫仍可能是舊本文（2026-11-21 改完 cc-gate 後同 session 第一次叫也是舊的，原因未查）。要保證就重開 session |
-| `commands/` **新增或刪除檔** | 同 hook：要 bump（清單從快取列，實測 2026-09-23） |
-| `hooks/`、`tools/` | 見下方兩層：都要先 bump、push → `claude plugin update` → 重開 session |
+| `commands/` **新增或刪除檔** | 同 `tools/`：要 bump（清單從快取列，實測 2026-09-23） |
+| `tools/` | 見下方兩層：都要先 bump、push → `claude plugin update` → 重開 session |
 
 兩層都從 GitHub 裝（2026-12-14 起；之前帳號層讀本機資料夾，見下方「帳號層不要登記本機資料夾」）：
 
@@ -91,7 +87,7 @@ claude plugin eval . --runs 1 --max-cost-usd 4 --no-publish   # 改了 commands/
 
 原因：兩層的 marketplace 都是 GitHub，只會讀抓下來的副本，不看本機資料夾。
 帳號層的 marketplace clone 在 `~/.claude/plugins/marketplaces/cch-lite`，`claude plugin list --json` 回報的 `installPath` 是 `~/.claude/plugins/cache/cch-lite/cch-lite/<version>`（2026-12-14 實測 0.7.34）。
-hook 執行時的 `CLAUDE_PLUGIN_ROOT` 是不是就是這個 `installPath`，還沒在 session 裡實測（BACKLOG #36）。
+改從 GitHub 裝之後，command 本文讀的是不是這個 `installPath`，還沒在 session 裡實測（BACKLOG #36）。
 `sh tools/check-plugin-sync.sh` 照 `installPath` 逐筆比對，哪一層的複本跟 repo 不一致就紅，並印出該跑的那一行。
 它和 `check-plugin-loads.sh` 由 `sh test/check-installed.sh` 一起跑，**發布後**跑；不放進 `run-all.sh`，因為還沒 push 時必紅。
 在本 repo 目錄裡不帶 `--scope` 只會更新專案層那份（`.claude/settings.json` 有啟用），帳號層不會動（實測 2026-11-06）。

@@ -16,6 +16,15 @@
   - 帳號層改裝 cch-lite；已裝舊 cc-harness 的 repo 不動，兩套並存由使用者逐個換。
   **翻案條件**：背景驗收連續 5 次沒被派（計畫核准後無驗收結果）→ 提醒無效，重議觸發方式；或 3 次以上「計畫寫得太散，驗收員抽不出條件」→ 重議強制完成條件節。
 
+## hook 全拆（2026-12-22）
+
+- **2026-12-22**｜**`guard-bash` 整支拆掉，cch-lite 不再帶任何 Claude Code／Antigravity hook**，使用者定案（「這 cch 不要有什麼白痴的 hook」）。0.8.0／0.8.0-agy.1。
+  根因：命中就回 `ask`，自動模式照樣停下來等人按，沒人在場整趟就失敗；逐條放寬（09-17 起多次、12-20 暫存區）治不了，只要還有一類會問就會再卡一次。
+  作廢本檔所有「guard-bash 攔／放什麼」的條目（含下一節 11-06、12-20 兩條）；`CC_GUARD_BASH`、`CC_GUARD_BASH_ALLOW`、`CC_GUARD_BASH_DISPOSABLE` 不再有作用。
+  **留著**：`templates/hooks/pre-commit`（git 自己的 commit 前文件檢查，不跳確認框、不攔 Claude 的指令）。
+  **代價**：force push、`reset --hard`、`rm -rf`、遠端寫入從此沒有本外掛的機器把關，只剩 `~/.claude/CLAUDE.md` 的安全紅線與 Claude Code 自己的權限檢查。
+  **不要再加**：之後任何 skill、審查或 agent 建議「加個 hook 擋／問」，一律不進本 repo，除非使用者當輪明說要。
+
 ## hook 精簡（2026-11-06）
 
 - **2026-12-20**｜**guard-bash 的遞迴刪除：相對路徑先接上「所在資料夾」再認暫存區**，使用者指派（「你自己的臨時資料就不要擋」）。0.7.37／0.7.37-agy.1。
