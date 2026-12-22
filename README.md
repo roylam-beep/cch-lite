@@ -1,6 +1,6 @@
 # cch-lite
 
-Claude Code 專用的**輕量**開發治理層（harness）：skill 家族、閘、安裝器，包成一個 plugin。**不帶任何會攔指令或跳確認框的 hook**（2026-12-22 起，見 `docs/decisions.md`）。
+Claude Code 專用的**輕量**開發治理層（harness）：skill 家族、閘、安裝器，包成一個 plugin。
 開發、SEO、行銷 repo 通用；流程要快，多留空間給模型自己發揮。
 目標一句話：**任何 repo 裝上它，開發流程長得一樣，而且每條規則都說得出它防的是哪個失敗。**
 

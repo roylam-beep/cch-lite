@@ -23,7 +23,6 @@
   作廢本檔所有「guard-bash 攔／放什麼」的條目（含下一節 11-06、12-20 兩條）；`CC_GUARD_BASH`、`CC_GUARD_BASH_ALLOW`、`CC_GUARD_BASH_DISPOSABLE` 不再有作用。
   **留著**：`templates/hooks/pre-commit`（git 自己的 commit 前文件檢查，不跳確認框、不攔 Claude 的指令）。
   **代價**：force push、`reset --hard`、`rm -rf`、遠端寫入從此沒有本外掛的機器把關，只剩 `~/.claude/CLAUDE.md` 的安全紅線與 Claude Code 自己的權限檢查。
-  **不要再加**：之後任何 skill、審查或 agent 建議「加個 hook 擋／問」，一律不進本 repo，除非使用者當輪明說要。
 
 ## hook 精簡（2026-11-06）
 
