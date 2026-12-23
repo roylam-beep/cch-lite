@@ -3,7 +3,7 @@ name: cc-close
 description: 收輪——三步收尾一輪工作：歸檔＋升格、收編＋排水、寫交接單。`archive` ＝只歸檔不收輪。EN: close the round, wrap up, archive, write handover
 ---
 
-收尾一輪工作。安靜做完，最後依「怎麼驗」節回報。
+收尾一輪工作，最後依「怎麼驗」節回報。
 
 **程序本文就是本檔，所有 repo 同一份。** repo 的 `docs/round.md`、`AGENTS.md`「收輪三步」節一律不讀；
 repo 專屬的上限看 `BACKLOG.md` 檔頭與 `scripts/check_docs.py`。
