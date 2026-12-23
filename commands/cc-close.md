@@ -4,7 +4,7 @@ argument-hint: "[空＝收輪｜archive＝只歸檔]（其餘文字當聚焦範�
 allowed-tools: Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(gh pr list:*), Bash(git add:*), Bash(git commit:*), Bash(grep:*), Bash(ls:*), Bash(python3:*), Read, Glob, Grep, Write, Edit, Agent
 ---
 
-收尾一輪工作。安靜做完，最後依「怎麼驗」節回報。$ARGUMENTS
+收尾一輪工作，最後依「怎麼驗」節回報。$ARGUMENTS
 
 **程序本文就是本檔，所有 repo 同一份。** repo 的 `docs/round.md`、`AGENTS.md`「收輪三步」節一律不讀；
 repo 專屬的上限看 `BACKLOG.md` 檔頭與 `scripts/check_docs.py`。
