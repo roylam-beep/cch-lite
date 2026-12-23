@@ -57,7 +57,7 @@ allowed-tools: Read, Glob, Grep, mcp__visualize__read_me, mcp__visualize__show_w
 ### 有分支或多方關係就畫圖
 要重講的東西是有分支的流程、三個以上東西互相連、或改前改後對照＝畫一張 inline widget
 （`mcp__visualize__show_widget`，第一次呼叫前先跑 `mcp__visualize__read_me`，不用跟使用者報告），
-文字壓到 5 行內。份量上限照 `/cc-show`。圖只畫原本講過的東西。沒有 visualize 工具就照文字寫。
+圖旁的文字只留圖講不到的。份量上限照 `/cc-show`。圖只畫原本講過的東西。沒有 visualize 工具就照文字寫。
 
 ### 結尾補前提條件
 如果做完還不會生效、還要別人配合、還缺權限或憑證——在最後講明。
@@ -65,7 +65,7 @@ allowed-tools: Read, Glob, Grep, mcp__visualize__read_me, mcp__visualize__show_w
 
 ## 長度
 
-預設 15 行內。使用者明說「完整」「詳細」「報告」才放長。
+預設一個螢幕看得完。使用者明說「完整」「詳細」「報告」才放長。
 真的講不完就寫檔，回覆只給路徑加三行摘要。
 
 ## 結尾禁止

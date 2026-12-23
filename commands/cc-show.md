@@ -16,8 +16,7 @@ allowed-tools: mcp__visualize__read_me, mcp__visualize__show_widget, Artifact, R
 不要跳過，也不要跟使用者報告你跑了它。widget 是一次性的，不寫檔。
 這個 session 沒有 visualize 工具（純 CLI 常見）就退回文字圖，回覆註明「已降級為文字」。
 
-**Artifact**——**寫檔前必須先載入 `artifact-design` skill**，畫圖再加 `artifact-diagramming`；
-沒有 Artifact 工具或這兩支 skill 就退回 inline widget，回覆註明「已降級」。
+**Artifact**——沒有 Artifact 工具就退回 inline widget，回覆註明「已降級」。
 Artifact 原生吃 Mermaid（```mermaid 圍欄或 `<pre class="mermaid">`），不必自己引 library。
 
 ## 畫什麼
